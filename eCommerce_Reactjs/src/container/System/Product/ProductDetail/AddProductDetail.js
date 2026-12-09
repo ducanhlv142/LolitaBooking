@@ -4,6 +4,7 @@ import { toast } from 'react-toastify';
 import { useParams } from "react-router-dom";
 import 'react-toastify/dist/ReactToastify.css';
 import CommonUtils from '../../../../utils/CommonUtils';
+import RentalFields, { RENTAL_FIELD_DEFAULTS, pickRentalFields } from '../../../../component/Rental/RentalFields';
 import '../AddProduct.scss';
 import Lightbox from 'react-image-lightbox';
 import 'react-image-lightbox/style.css';
@@ -15,7 +16,7 @@ const AddProductDetail = (props) => {
     const [inputValues, setInputValues] = useState({
 
         width: '', height: '', sizeId: '', originalPrice: '', discountPrice: '',
-        image: '', imageReview: '', isOpen: false, nameDetail: '', description: '', weight: ''
+        image: '', imageReview: '', isOpen: false, nameDetail: '', description: '', ...RENTAL_FIELD_DEFAULTS, weight: ''
     });
 
     if (dataSize && dataSize.length > 0 && inputValues.sizeId === '') {
@@ -59,6 +60,7 @@ const AddProductDetail = (props) => {
             discountPrice: inputValues.discountPrice,
             image: inputValues.image,
             nameDetail: inputValues.nameDetail,
+            ...pickRentalFields(inputValues),
             weight: inputValues.weight
         })
         if (res && res.errCode === 0) {
@@ -77,6 +79,7 @@ const AddProductDetail = (props) => {
                 ["imageReview"]: '',
                 ["nameDetail"]: '',
                 ["weight"]: '',
+                ...RENTAL_FIELD_DEFAULTS,
             })
         } else {
             toast.error(res.errMessage)
@@ -112,7 +115,7 @@ const AddProductDetail = (props) => {
                                 <input type="number" value={inputValues.originalPrice} name="originalPrice" onChange={(event) => handleOnChange(event)} className="form-control" id="inputEmail4" />
                             </div>
                             <div className="form-group col-md-3">
-                                <label htmlFor="inputPassword4">Giá thuê</label>
+                                <label htmlFor="inputPassword4">Giá bán (khuyến mãi)</label>
                                 <input type="number" value={inputValues.discountPrice} name="discountPrice" onChange={(event) => handleOnChange(event)} className="form-control" id="inputPassword4" />
                             </div>
                             <div className="form-group col-md-4">
@@ -122,6 +125,7 @@ const AddProductDetail = (props) => {
                           
                             
                         </div>
+                        <RentalFields values={inputValues} onChange={handleOnChange} />
                         <div className="form-group">
                             <label htmlFor="inputAddress">Mô tả chi tiết</label>
                             <textarea rows="4" value={inputValues.description} name="description" onChange={(event) => handleOnChange(event)} className="form-control"></textarea>

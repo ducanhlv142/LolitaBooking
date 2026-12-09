@@ -38,6 +38,7 @@ import AddVoucher from './Voucher/AddVoucher';
 import ManageVoucher from './Voucher/ManageVoucher';
 import ManageOrder from './Order/ManageOrder';
 import DetailOrder from './Order/DetailOrder';
+import ManageRental from './Rental/ManageRental';
 import Message from './Message/Message';
 import AddSupplier from './Supplier/AddSupplier';
 import ManageSupplier from './Supplier/ManageSupplier';
@@ -191,6 +192,9 @@ function HomePageAdmin(props) {
                                 </Route>
                                 <Route exact path="/admin/list-order">
                                     <ManageOrder />
+                                </Route>
+                                <Route exact path="/admin/list-rental">
+                                    <ManageRental />
                                 </Route>
                                 <Route exact path="/admin/order-detail/:id">
                                     <DetailOrder />

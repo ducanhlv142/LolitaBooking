@@ -5,7 +5,7 @@ EXE201 project
 
 ### Backend (`ecomAPI`)
 1. `cp .env.example .env` rồi điền giá trị (JWT_SECRET, Gmail App Password, VNPay, PayPal...). **Không commit `.env`.**
-2. Import `ecom.sql` vào MySQL (DB `ecom`). Nếu DB đã import bản cũ, chạy thêm các file trong `ecomAPI/sql/` (`2026-12-09-add-paymentRef.sql`, `2026-12-09-add-size-fit.sql`).
+2. Import `ecom.sql` vào MySQL (DB `ecom`). DB đã import bản cũ thì **không cần làm gì**: khi khởi động, server tự thêm cột/bảng mới (`src/config/schemaUpgrade.js`, tắt bằng `AUTO_SCHEMA_UPGRADE=false`). Muốn tự chạy tay thì dùng các file trong `ecomAPI/sql/` (`2026-12-09-add-paymentRef.sql`, `2026-12-09-add-size-fit.sql`, `2026-12-09-add-rental.sql`).
 3. `npm i` rồi `npm start`.
 
 ### Frontend (`eCommerce_Reactjs`)
@@ -23,3 +23,11 @@ EXE201 project
 
 ## Đăng nhập Google/Facebook
 Server xác thực Firebase ID token (`POST /api/login-social`), cần `FIREBASE_PROJECT_ID` trong `.env`.
+
+## Bán và cho thuê
+- Mỗi loại sản phẩm (ProductDetail) bật/tắt **Cho phép bán** và **Cho thuê**; khi cho thuê nhập giá thuê/ngày, tiền cọc, phí trả trễ/ngày, số ngày thuê tối thiểu/tối đa.
+- Mỗi size có **Số bộ cho thuê** (`rentQuantity`), tách riêng với tồn kho bán.
+- Trang sản phẩm: khung "Thuê váy" có lịch còn trống 6 tuần, chọn ngày nhận/trả, nhận tại shop hoặc giao tận nơi, trả khi nhận đồ hoặc VNPay. Giá do server tính (`ecomAPI/src/services/rentalService.js`).
+- Một đơn thuê giữ đồ từ ngày nhận tới ngày trả + `RENTAL_BUFFER_DAYS` (giặt/kiểm tra). Đơn đang thuê mà quá hạn vẫn giữ đồ tới khi trả.
+- Trạng thái: Chờ xác nhận → Đã xác nhận → Đang thuê → Đã trả (tất toán: phí trễ + phí hư hỏng trừ vào cọc, server tính cọc hoàn lại / tiền thu thêm). Khách chỉ huỷ được đơn còn chờ xác nhận.
+- Khách: menu "Đơn thuê" (`/user/rental/:id`). Admin: "Danh sách đơn thuê" (`/admin/list-rental`), lọc theo trạng thái và ngày nhận/trả.

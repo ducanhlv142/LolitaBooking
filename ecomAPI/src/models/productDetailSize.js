@@ -15,6 +15,8 @@ module.exports = (sequelize, DataTypes) => {
         height: DataTypes.STRING,
         weight: DataTypes.STRING,
         sizeId: DataTypes.STRING,
+        // Số bộ của size này dành cho thuê (tách riêng với hàng bán)
+        rentQuantity: { type: DataTypes.INTEGER, defaultValue: 0 },
         // Số đo người mặc vừa size này (cm / kg). Dùng cho gợi ý size.
         bustMin: DataTypes.INTEGER,
         bustMax: DataTypes.INTEGER,

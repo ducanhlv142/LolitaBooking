@@ -7,6 +7,7 @@ import { addItemCartStart } from '../../action/ShopCartAction';
 import './InfoDetailProduct.scss';
 import CommonUtils from '../../utils/CommonUtils';
 import { suggestSize } from '../../utils/sizeSuggest';
+import RentalBox from '../Rental/RentalBox';
 function InfoDetailProduct(props) {
     let { dataProduct } = props
     let [arrDetail, setarrDetail] = useState([])
@@ -234,12 +235,20 @@ function InfoDetailProduct(props) {
 
 
 
+                    {/* Mẫu chỉ cho thuê thì ẩn nút mua */}
+                    {!(arrDetail && (arrDetail.saleEnabled === false || arrDetail.saleEnabled === 0)) &&
                     <div className="card_area">
                         <a className="main_btn" onClick={() => handleAddShopCart()}>Thêm vào giỏ</a>
                         <a className="icon_btn" href="#">
                             <i className="lnr lnr lnr-heart" />
                         </a>
                     </div>
+                    }
+                    <RentalBox
+                        detail={arrDetail}
+                        size={arrDetail && arrDetail.productDetailSize ? arrDetail.productDetailSize.find(x => x.id === activeLinkId) : null}
+                        userId={props.userId}
+                    />
                 </div>
             </div>
             {

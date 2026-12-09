@@ -462,6 +462,38 @@ let signVnpParams = (params) => {
 }
 let vnpNow = () => moment().utcOffset(7 * 60)
 
+// Tạo link thanh toán VNPay. Dùng chung cho đơn mua và đơn thuê.
+let buildVnpayLink = (req, { amount, txnRef, orderInfo }) => {
+    var ipAddr = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
+        (req.socket && req.socket.remoteAddress) || '127.0.0.1';
+    var locale = req.body.language === 'en' ? 'en' : 'vn';
+    var bankCode = req.body.bankCode;
+    var info = String(orderInfo || `Thanh toan ${txnRef}`)
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
+        .replace(/[^a-zA-Z0-9 ]/g, ' ').slice(0, 255);
+
+    var vnp_Params = {};
+    vnp_Params['vnp_Version'] = '2.1.0';
+    vnp_Params['vnp_Command'] = 'pay';
+    vnp_Params['vnp_TmnCode'] = process.env.VNP_TMNCODE;
+    vnp_Params['vnp_Locale'] = locale;
+    vnp_Params['vnp_CurrCode'] = 'VND';
+    vnp_Params['vnp_TxnRef'] = txnRef;
+    vnp_Params['vnp_OrderInfo'] = info;
+    vnp_Params['vnp_OrderType'] = req.body.orderType || 'billpayment';
+    vnp_Params['vnp_Amount'] = Math.round(amount) * 100;
+    vnp_Params['vnp_ReturnUrl'] = process.env.VNP_RETURNURL;
+    vnp_Params['vnp_IpAddr'] = ipAddr;
+    // Bản cũ lấy CreateDate cố định từ .env nên link sẽ bị VNPay báo hết hạn
+    vnp_Params['vnp_CreateDate'] = vnpNow().format('YYYYMMDDHHmmss');
+    vnp_Params['vnp_ExpireDate'] = vnpNow().add(15, 'minutes').format('YYYYMMDDHHmmss');
+    if (bankCode) vnp_Params['vnp_BankCode'] = bankCode;
+
+    vnp_Params = sortObject(vnp_Params);
+    vnp_Params['vnp_SecureHash'] = signVnpParams(vnp_Params);
+    return process.env.VNP_URL + '?' + querystring.stringify(vnp_Params, { encode: false });
+}
+
 let paymentOrderVnpay = async (req) => {
     try {
         let userId = req.user.id
@@ -470,35 +502,8 @@ let paymentOrderVnpay = async (req) => {
         let checkout = await buildCheckout(userId, input)
         let amount = Math.round(checkout.total)
 
-        var ipAddr = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
-            req.socket.remoteAddress || '127.0.0.1';
         var txnRef = uuidv4().replace(/-/g, '');
-        var locale = req.body.language === 'en' ? 'en' : 'vn';
-        var bankCode = req.body.bankCode;
-        var orderInfo = String(req.body.orderDescription || `Thanh toan don hang ${txnRef}`)
-            .normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
-            .replace(/[^a-zA-Z0-9 ]/g, ' ').slice(0, 255);
-
-        var vnp_Params = {};
-        vnp_Params['vnp_Version'] = '2.1.0';
-        vnp_Params['vnp_Command'] = 'pay';
-        vnp_Params['vnp_TmnCode'] = process.env.VNP_TMNCODE;
-        vnp_Params['vnp_Locale'] = locale;
-        vnp_Params['vnp_CurrCode'] = 'VND';
-        vnp_Params['vnp_TxnRef'] = txnRef;
-        vnp_Params['vnp_OrderInfo'] = orderInfo;
-        vnp_Params['vnp_OrderType'] = req.body.orderType || 'billpayment';
-        vnp_Params['vnp_Amount'] = amount * 100;
-        vnp_Params['vnp_ReturnUrl'] = process.env.VNP_RETURNURL;
-        vnp_Params['vnp_IpAddr'] = ipAddr;
-        // Bản cũ lấy CreateDate cố định từ .env nên link sẽ bị VNPay báo hết hạn
-        vnp_Params['vnp_CreateDate'] = vnpNow().format('YYYYMMDDHHmmss');
-        vnp_Params['vnp_ExpireDate'] = vnpNow().add(15, 'minutes').format('YYYYMMDDHHmmss');
-        if (bankCode) vnp_Params['vnp_BankCode'] = bankCode;
-
-        vnp_Params = sortObject(vnp_Params);
-        vnp_Params['vnp_SecureHash'] = signVnpParams(vnp_Params);
-        let link = process.env.VNP_URL + '?' + querystring.stringify(vnp_Params, { encode: false });
+        let link = buildVnpayLink(req, { amount, txnRef, orderInfo: req.body.orderDescription || `Thanh toan don hang ${txnRef}` })
 
         return {
             errCode: 200,
@@ -580,4 +585,6 @@ module.exports = {
     updateImageOrder: updateImageOrder,
     isOrderOwner: isOrderOwner,
     isOrderShipper: isOrderShipper,
+    buildVnpayLink: buildVnpayLink,
+    verifyVnpayReturn: verifyVnpayReturn,
 }
