@@ -28,7 +28,7 @@ section#formHolder {
 
 .brand {
   padding: 20px;
-  background: url(https://goo.gl/A0ynht);
+  background: linear-gradient(150deg, #ffd6e7 0%, #e85d9a 55%, #b79ce8 100%);
   background-size: cover;
   background-position: center center;
   color: #fff;
@@ -49,11 +49,14 @@ section#formHolder {
   position: absolute;
   top: 0;
   left: 0;
-  background: rgba(0, 0, 0, 0.85);
+  background:
+    radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.35) 0 6%, transparent 7%),
+    radial-gradient(circle at 80% 30%, rgba(255, 255, 255, 0.25) 0 4%, transparent 5%),
+    radial-gradient(circle at 60% 80%, rgba(255, 255, 255, 0.2) 0 8%, transparent 9%);
   z-index: -1;
 }
 .brand a.logo {
-  color: #f95959;
+  color: #e85d9a;
   font-size: 20px;
   font-weight: 700;
   text-decoration: none;
@@ -111,7 +114,7 @@ section#formHolder {
   font-size: 12px;
   text-transform: uppercase;
   padding: 8px 30px;
-  background: #f95959;
+  background: #e85d9a;
   text-decoration: none;
   color: #fff;
   border-radius: 30px;
@@ -162,10 +165,10 @@ section#formHolder {
   position: relative;
 }
 .form form .form-group.hasError input {
-  border-color: #f95959 !important;
+  border-color: #e85d9a !important;
 }
 .form form .form-group.hasError label {
-  color: #f95959 !important;
+  color: #e85d9a !important;
 }
 .form form label {
   font-size: 12px;
@@ -199,10 +202,10 @@ section#formHolder {
   z-index: 1;
 }
 .form form input:not([type=submit]).hasError {
-  border-color: #f95959;
+  border-color: #e85d9a;
 }
 .form form span.error {
-  color: #f95959;
+  color: #e85d9a;
   font-family: "Montserrat", sans-serif;
   font-size: 12px;
   position: absolute;
@@ -211,7 +214,7 @@ section#formHolder {
   display: none;
 }
 .form form input[type=password] {
-  color: #f95959;
+  color: #e85d9a;
 }
 .form form .CTA {
   margin-top: 30px;
@@ -220,7 +223,7 @@ section#formHolder {
   font-size: 12px;
   text-transform: uppercase;
   padding: 5px 30px;
-  background: #f95959;
+  background: #e85d9a;
   color: #fff;
   border-radius: 30px;
   margin-right: 20px;
@@ -236,7 +239,7 @@ section#formHolder {
   transition: all 0.3s;
 }
 .form form .CTA a.switch:hover {
-  color: #f95959;
+  color: #e85d9a;
 }
 
 footer {
@@ -251,7 +254,7 @@ footer p a, footer p a:focus {
   text-decoration: none !important;
 }
 footer p a:hover, footer p a:focus:hover {
-  color: #f95959;
+  color: #e85d9a;
 }
 
 @media (max-width: 768px) {
@@ -312,4 +315,13 @@ footer p a:hover, footer p a:focus:hover {
   h2 {
     font-size: 50px !important;
   }
+}
+/* Lolita theme */
+.brand .heading h2 {
+  font-family: 'Dancing Script', cursive;
+  font-size: 48px;
+  text-transform: none;
+}
+.box-login {
+  background: linear-gradient(135deg, #fff0f6 0%, #f2ebff 100%);
 }

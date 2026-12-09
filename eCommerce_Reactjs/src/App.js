@@ -1,6 +1,8 @@
 
 import React, { Component, Fragment, useEffect, useState } from 'react';
 import './css/App.css';
+import './css/lolita-theme.scss';
+import SakuraPetals from './component/Lolita/SakuraPetals';
 import Header from './container/Header/Header';
 import Footer from './container/Footer/Footer';
 import HomePage from './container/Home/HomePage';
@@ -39,6 +41,7 @@ function App() {
 
   return (
     <Router>
+      <SakuraPetals />
       <Switch>
         <div className="App">
           <Route exact path="/">

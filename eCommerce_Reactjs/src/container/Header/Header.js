@@ -5,6 +5,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import { getItemCartStart } from '../../action/ShopCartAction'
 import {listRoomOfUser} from '../../services/userService';
 import './Header.scss';
+import BrandLogo from '../../component/Lolita/BrandLogo';
 import TopMenu from './TopMenu';
 import socketIOClient from "socket.io-client";
 require('dotenv').config();
@@ -79,9 +80,7 @@ const Header = props => {
                 <div className="container">
                     <nav className="navbar navbar-expand-lg navbar-light w-100">
                         {/* Brand and toggle get grouped for better mobile display */}
-                        <NavLink to="/" className="navbar-brand logo_h">
-                            <img src="/resources/img/logo.jpg" alt="" />
-                        </NavLink>
+                        <BrandLogo />
                         <button className="navbar-toggler" type="button" data-toggle="collapse"
                             data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent"
                             aria-expanded="false" aria-label="Toggle navigation">
@@ -96,30 +95,30 @@ const Header = props => {
                                     <ul className="nav navbar-nav center_nav pull-right">
                                         <li className="nav-item">
                                             <NavLink exact to="/" className="nav-link"
-                                                activeClassName="selected" activeStyle={{ color: '#71cd14' }}>
+                                                activeClassName="selected" >
                                                 Trang chủ
                                             </NavLink>
                                         </li>
                                         <li className="nav-item ">
                                             <NavLink to="/shop" className="nav-link"
-                                                activeClassName="selected" activeStyle={{ color: '#71cd14' }}>
+                                                activeClassName="selected" >
                                                 Cửa hàng
                                             </NavLink>
                                         </li>
                                         <li className="nav-item ">
                                             <NavLink to="/blog" className="nav-link"
-                                                activeClassName="selected" activeStyle={{ color: '#71cd14' }}>
+                                                activeClassName="selected" >
                                                 Tin tức
                                             </NavLink>
                                         </li>
                                         <li className="nav-item">
                                             <NavLink to="/voucher" className="nav-link"
-                                                activeClassName="selected" activeStyle={{ color: '#71cd14' }}>
+                                                activeClassName="selected" >
                                                 Giảm giá
                                             </NavLink>
                                         </li>
                                         <li className="nav-item">
-                                            <NavLink to="/rules" className="nav-link" activeClassName="selected" activeStyle={{ color: '#71cd14' }}>
+                                            <NavLink to="/rules" className="nav-link" activeClassName="selected" >
                                             Nội quy cho thuê
                                             </NavLink>
                                         </li>
