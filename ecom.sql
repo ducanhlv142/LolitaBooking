@@ -1448,6 +1448,8 @@ CREATE TABLE IF NOT EXISTS `rentalbookings` (
   `extraCharge` bigint(20) DEFAULT NULL,
   `note` varchar(255) DEFAULT NULL,
   `adminNote` varchar(255) DEFAULT NULL,
+  `dueReminderSentAt` date DEFAULT NULL,
+  `overdueNotifiedOn` date DEFAULT NULL,
   `createdAt` datetime NOT NULL,
   `updatedAt` datetime NOT NULL,
   PRIMARY KEY (`id`),

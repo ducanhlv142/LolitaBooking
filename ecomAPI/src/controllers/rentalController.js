@@ -1,4 +1,13 @@
 import rentalService from '../services/rentalService';
+import rentalReminderService from '../services/rentalReminderService';
+
+// Gửi mail xác nhận sau khi trả kết quả, không làm chậm request
+const notifyIfCreated = (data) => {
+    if (data && data.errCode === 0 && data.bookingId) {
+        setImmediate(() => rentalReminderService.notifyRentalCreated(data.bookingId))
+    }
+    return data
+}
 
 const wrap = (fn) => async (req, res) => {
     try {
@@ -12,9 +21,9 @@ const wrap = (fn) => async (req, res) => {
 module.exports = {
     getAvailability: wrap(req => rentalService.getAvailability(req.query)),
     quoteRental: wrap(req => rentalService.quoteRental(req.user.id, req.body)),
-    createRental: wrap(req => rentalService.createRental(req.user.id, req.body)),
+    createRental: wrap(async req => notifyIfCreated(await rentalService.createRental(req.user.id, req.body))),
     createRentalVnpay: wrap(req => rentalService.createRentalVnpay(req)),
-    confirmRentalVnpay: wrap(req => rentalService.confirmRentalVnpay(req.user.id, req.body)),
+    confirmRentalVnpay: wrap(async req => notifyIfCreated(await rentalService.confirmRentalVnpay(req.user.id, req.body))),
     getMyRentals: wrap(req => rentalService.getMyRentals(req.user.id)),
     cancelMyRental: wrap(req => rentalService.cancelMyRental(req.user.id, req.body)),
     getAllRentals: wrap(req => rentalService.getAllRentals(req.query)),
