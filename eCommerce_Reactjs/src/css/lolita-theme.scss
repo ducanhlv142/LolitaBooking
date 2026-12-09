@@ -1638,3 +1638,33 @@ a {
     color: var(--lo-pink) !important;
     font-weight: 700;
 }
+
+// Nhãn cho thuê trên thẻ sản phẩm
+.single-product {
+    .lo-rent-badge {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        z-index: 2;
+        background: linear-gradient(135deg, var(--lo-lav), var(--lo-pink));
+        color: #fff;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 4px 12px;
+        border-radius: 999px;
+        box-shadow: 0 4px 10px rgba(183, 156, 232, .45);
+        animation: lo-float 3.5s ease-in-out infinite;
+    }
+
+    .lo-rent-price {
+        font-size: 13px;
+        color: #8e6cd1;
+        font-weight: 700;
+        margin-top: 2px;
+
+        small {
+            font-weight: 500;
+            margin-left: 1px;
+        }
+    }
+}

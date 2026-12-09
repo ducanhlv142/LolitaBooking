@@ -133,7 +133,7 @@ function MainShop(props) {
                     {dataProduct && dataProduct.length > 0 &&
                         dataProduct.map((item, index) => {
                             return (
-                                <ItemProduct id={item.id} width={"255px"} height={"254px"} type="col-lg-4 col-md-6" name={item.name} img={item.productDetail[0].productImage[0].image}
+                                <ItemProduct detail={item.productDetail && item.productDetail[0]} id={item.id} width={"255px"} height={"254px"} type="col-lg-4 col-md-6" name={item.name} img={item.productDetail[0].productImage[0].image}
                                     discountPrice={item.productDetail[0].discountPrice} price={item.productDetail[0].originalPrice}></ItemProduct>
                             )
                         })
