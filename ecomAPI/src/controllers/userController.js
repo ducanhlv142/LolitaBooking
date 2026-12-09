@@ -1,8 +1,13 @@
 import userService from '../services/userService';
+import { isStaff, ROLES } from '../middlewares/jwtVerify';
 
 let handleCreateNewUser = async (req, res) => {
     try {
-        let data = await userService.handleCreateNewUser(req.body);
+        // Chỉ admin mới được tạo tài khoản với role khác "user".
+        // Bản cũ cho phép tự đăng ký với roleId = 'R1' là thành admin.
+        let body = { ...req.body }
+        if (!req.user || req.user.roleId !== ROLES.ADMIN) body.roleId = ROLES.USER
+        let data = await userService.handleCreateNewUser(body);
         return res.status(200).json(data);
     } catch (error) {
         console.log(error)
@@ -14,7 +19,17 @@ let handleCreateNewUser = async (req, res) => {
 }
 let handleUpdateUser = async (req, res) => {
     try {
-        let data = await userService.updateUserData(req.body);
+        let body = { ...req.body }
+        if (!isStaff(req.user)) {
+            // User thường chỉ sửa được hồ sơ của mình
+            body.id = req.user.id
+        }
+        if (req.user.roleId !== ROLES.ADMIN || !body.roleId) {
+            // Chỉ admin được đổi role; còn lại giữ nguyên role hiện tại
+            let current = await userService.getRoleOfUser(body.id)
+            body.roleId = current
+        }
+        let data = await userService.updateUserData(body);
         return res.status(200).json(data);
     } catch (error) {
         console.log(error)
@@ -50,7 +65,7 @@ let handleLogin = async (req, res) => {
 }
 let handleChangePassword = async (req, res) => {
     try {
-        let data = await userService.handleChangePassword(req.body);
+        let data = await userService.handleChangePassword({ ...req.body, id: req.user.id });
         return res.status(200).json(data);
     } catch (error) {
         console.log(error)
@@ -74,7 +89,11 @@ let getAllUser = async (req, res) => {
 }
 let getDetailUserById = async (req, res) => {
     try {
-        let data = await userService.getDetailUserById(req.query.id);
+        let id = req.query.id
+        if (!isStaff(req.user) && String(id) !== String(req.user.id)) {
+            return res.status(403).json({ errCode: -1, errMessage: 'Bạn không có đủ quyền' })
+        }
+        let data = await userService.getDetailUserById(id);
         return res.status(200).json(data);
     } catch (error) {
         console.log(error)
@@ -98,7 +117,7 @@ let getDetailUserByEmail = async (req, res) => {
 }
 let handleSendVerifyEmailUser = async (req, res) => {
     try {
-        let data = await userService.handleSendVerifyEmailUser(req.body);
+        let data = await userService.handleSendVerifyEmailUser({ ...req.body, id: req.user.id });
         return res.status(200).json(data);
     } catch (error) {
         console.log(error)

@@ -59,16 +59,14 @@ let deleteAddressUser = (data) => {
                     errMessage: 'Missing required parameter !'
                 })
             } else {
+                let ownerWhere = { id: data.id }
+                if (data.userId) ownerWhere.userId = data.userId
                 let addressUser = await db.AddressUser.findOne({
-                    where: {
-                        id: data.id
-                    }
+                    where: ownerWhere
                 })
                 if (addressUser) {
                     await db.AddressUser.destroy({
-                        where: {
-                            id: data.id
-                        }
+                        where: ownerWhere
                     })
                     resolve({
                         errCode: 0,
@@ -96,10 +94,10 @@ let editAddressUser = (data) => {
                     errMessage: 'Missing required parameter !'
                 })
             } else {
+                let ownerWhere = { id: data.id }
+                if (data.userId) ownerWhere.userId = data.userId
                 let addressUser = await db.AddressUser.findOne({
-                    where: {
-                        id: data.id,
-                    },
+                    where: ownerWhere,
                     raw: false
                 })
                 if (addressUser) {
@@ -126,7 +124,7 @@ let editAddressUser = (data) => {
         }
     })
 }
-let getDetailAddressUserById = (id) => {
+let getDetailAddressUserById = (id, userId) => {
     return new Promise(async (resolve, reject) => {
         try {
             if (!id) {
@@ -135,9 +133,10 @@ let getDetailAddressUserById = (id) => {
                     errMessage: 'Missing required parameter !'
                 })
             } else {
+                let where = { id: id }
+                if (userId) where.userId = userId
                 let res = await db.AddressUser.findOne({
-                    where: { id: id }
-
+                    where: where
                 })
                 resolve({
                     errCode: 0,

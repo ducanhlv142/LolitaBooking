@@ -2,3 +2,6 @@
 /vendor
 /.idea
 .idea/
+.env
+.env.*
+!.env.example

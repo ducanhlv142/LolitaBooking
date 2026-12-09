@@ -6,25 +6,21 @@ import connectDB from "./config/connectDB";
 import http from 'http'
 import {sendMessage} from './services/messageService'
 require('dotenv').config();
-process.env['NODE_TLS_REJECT_UNAUTHORIZED'] = 0
 let app = express();
 
+// Chỉ cho phép frontend đã khai báo trong URL_REACT (có thể nhiều URL, ngăn cách bằng dấu phẩy)
+const allowedOrigins = (process.env.URL_REACT || 'http://localhost:5000')
+    .split(',').map(s => s.trim()).filter(Boolean);
+
 app.use(function (req, res, next) {
-
-    // Website you wish to allow to connect
-    res.setHeader('Access-Control-Allow-Origin', '*');
-
-    // Request methods you wish to allow
+    const origin = req.headers.origin;
+    if (origin && allowedOrigins.includes(origin)) {
+        res.setHeader('Access-Control-Allow-Origin', origin);
+        res.setHeader('Vary', 'Origin');
+    }
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS, PUT, PATCH, DELETE');
-
-    // Request headers you wish to allow
     res.setHeader('Access-Control-Allow-Headers', 'X-Requested-With,content-type,Authorization');
-    
-    // Set to true if you need the website to include cookies in the requests sent
-    // to the API (e.g. in case you use sessions)
-    res.setHeader('Access-Control-Allow-Credentials', true);
-
-    // Pass to next layer of middleware
+    if (req.method === 'OPTIONS') return res.sendStatus(204);
     next();
 });
 
@@ -38,7 +34,7 @@ const server = http.createServer(app);
 
 const socketIo = require("socket.io")(server, {
     cors: {
-        origin: "*",
+        origin: allowedOrigins,
     }
   }); 
 socketIo.on("connection", (socket) => { 

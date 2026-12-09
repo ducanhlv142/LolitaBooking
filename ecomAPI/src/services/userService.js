@@ -544,7 +544,13 @@ let checkPhonenumberEmail = (data) => {
         }
     })
 }
+let getRoleOfUser = async (id) => {
+    if (!id) return undefined
+    let user = await db.User.findOne({ where: { id: id }, attributes: ['roleId'], raw: true })
+    return user ? user.roleId : undefined
+}
 module.exports = {
+    getRoleOfUser: getRoleOfUser,
     handleCreateNewUser: handleCreateNewUser,
     deleteUser: deleteUser,
     updateUserData: updateUserData,
