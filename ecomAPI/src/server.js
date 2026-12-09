@@ -6,6 +6,7 @@ import connectDB from "./config/connectDB";
 import http from 'http'
 import { sendMessage, canAccessRoom } from './services/messageService'
 import { getUserFromToken, isStaff } from './middlewares/jwtVerify'
+import { upgradeSchema } from './config/schemaUpgrade'
 require('dotenv').config();
 let app = express();
 
@@ -73,6 +74,11 @@ socketIo.on("connection", (socket) => {
 });
 let port = process.env.PORT || 6969;
 
-server.listen(port, () => {
-    console.log("Backend Nodejs is running on the port : " + port)
-});
+// Nâng cấp DB (thêm cột/bảng mới nếu thiếu) rồi mới mở cổng
+upgradeSchema()
+    .catch(e => console.error('[schema] Nâng cấp DB lỗi, kiểm tra kết nối MySQL hoặc chạy tay các file trong ecomAPI/sql/:', e.message))
+    .finally(() => {
+        server.listen(port, () => {
+            console.log("Backend Nodejs is running on the port : " + port)
+        });
+    })

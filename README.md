@@ -5,7 +5,7 @@ EXE201 project
 
 ### Backend (`ecomAPI`)
 1. `cp .env.example .env` rồi điền giá trị (JWT_SECRET, Gmail App Password, VNPay, PayPal...). **Không commit `.env`.**
-2. Import `ecom.sql` vào MySQL (DB `ecom`). Nếu DB đã import bản cũ, chạy thêm các file trong `ecomAPI/sql/` (`2026-12-09-add-paymentRef.sql`, `2026-12-09-add-size-fit.sql`, `2026-12-09-add-rental.sql`).
+2. Import `ecom.sql` vào MySQL (DB `ecom`). DB đã import bản cũ thì **không cần làm gì**: khi khởi động, server tự thêm cột/bảng mới (`src/config/schemaUpgrade.js`, tắt bằng `AUTO_SCHEMA_UPGRADE=false`). Muốn tự chạy tay thì dùng các file trong `ecomAPI/sql/` (`2026-12-09-add-paymentRef.sql`, `2026-12-09-add-size-fit.sql`, `2026-12-09-add-rental.sql`).
 3. `npm i` rồi `npm start`.
 
 ### Frontend (`eCommerce_Reactjs`)

@@ -20,7 +20,8 @@ let getCerts = async () => {
 }
 
 let verifyFirebaseIdToken = async (idToken) => {
-    const projectId = process.env.FIREBASE_PROJECT_ID
+    // Mặc định là project Firebase đang dùng ở frontend (eCommerce_Reactjs/src/utils/firebase.js)
+    const projectId = process.env.FIREBASE_PROJECT_ID || 'ecom-chat-1d35c'
     if (!projectId) throw new Error('Chưa cấu hình FIREBASE_PROJECT_ID')
     const decoded = jwt.decode(idToken, { complete: true })
     if (!decoded || !decoded.header || decoded.header.alg !== 'RS256') throw new Error('Token không hợp lệ')
