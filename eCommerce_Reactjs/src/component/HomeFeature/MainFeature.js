@@ -7,40 +7,40 @@ function MainFeature(props) {
             <div className="col-lg-3 col-md-6">
               <div className="single-feature">
                 <div className="title">
-                  <i className="flaticon-money"></i>
-                  <h3>Mua nhiều giảm nhiều</h3>
+                  <i className="fa-solid fa-calendar-days"></i>
+                  <h3>Thuê theo ngày</h3>
                 </div>
-                <p>Giảm giá lên tận 50%</p>
+                <p>Chọn ngày nhận – trả, xem lịch trống ngay</p>
               </div>
             </div>
 
             <div className="col-lg-3 col-md-6">
               <div className="single-feature">
                 <div className="title">
-                  <i className="flaticon-truck"></i>
-                  <h3>Miễn phí vận chuyển</h3>
+                  <i className="fa-solid fa-ruler-combined"></i>
+                  <h3>Gợi ý size</h3>
                 </div>
-                <p>Phạm vi trong khoảng 5km</p>
+                <p>Nhập số đo, tụi mình chọn size vừa xinh</p>
               </div>
             </div>
 
             <div className="col-lg-3 col-md-6">
               <div className="single-feature">
                 <div className="title">
-                  <i className="flaticon-support"></i>
-                  <h3>Sẵn sàng hỗ trợ</h3>
+                  <i className="fa-solid fa-wand-magic-sparkles"></i>
+                  <h3>Giặt sấy chu đáo</h3>
                 </div>
-                <p>Chỉ cần liên hệ với chúng tôi</p>
+                <p>Mỗi bộ đều được giặt, ủi trước khi giao</p>
               </div>
             </div>
 
             <div className="col-lg-3 col-md-6">
               <div className="single-feature">
                 <div className="title">
-                  <i className="flaticon-blockchain"></i>
-                  <h3>An toàn thanh toán</h3>
+                  <i className="fa-solid fa-shield-halved"></i>
+                  <h3>Thanh toán an toàn</h3>
                 </div>
-                <p>Các cổng thanh toán uy tín</p>
+                <p>VNPay, PayPal hoặc trả khi nhận đồ</p>
               </div>
             </div>
           </div>

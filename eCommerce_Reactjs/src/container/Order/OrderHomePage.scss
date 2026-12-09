@@ -10,14 +10,14 @@
         align-items: center;
         
         span{
-            border-left: .0625rem solid #71cd14;
+            border-left: .0625rem solid #e85d9a;
             padding-left: .9375rem;
             margin-left: 20px;
             font-size: 1.35rem;
             line-height: 1.875rem;
             height: 1.875rem;
             text-transform: capitalize;
-            color: #71cd14;
+            color: #e85d9a;
             font-weight: 600;
         }
     }
@@ -43,7 +43,7 @@
                 .content-left{
                     display: flex;
                     align-items: center;
-                    color: #71cd14;
+                    color: #e85d9a;
                     font-size: 18px;
                     span{
                         margin-left: 10px;
@@ -170,8 +170,8 @@
                 font-size: 14px;
                 cursor: pointer;
                 &.active{
-                    color: #71cd14;
-                    border-color: #71cd14;
+                    color: #e85d9a;
+                    border-color: #e85d9a;
                 }
                 &.activeOnl{
                     color: #fc7f0b;
@@ -212,7 +212,7 @@
                 }
                 .money{
                     font-size: 22px;
-                    color: #71cd14;
+                    color: #e85d9a;
                 }
                }
             }

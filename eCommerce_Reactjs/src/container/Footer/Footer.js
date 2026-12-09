@@ -1,59 +1,50 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
+import Mascot from '../../component/Lolita/Mascot';
 
 function Footer(props) {
+  const year = new Date().getFullYear()
   return (
-    <div>
-      <footer className="footer-area section_gap">
-        <div className="container">
-          <div className="row">
-            <div className="col-lg-2 col-md-6 single-footer-widget">
-              <h4>Top Products</h4>
-              <ul>
-                <li><a href="#">Managed Website</a></li>
-                <li><a href="#">Manage Reputation</a></li>
-                <li><a href="#">Power Tools</a></li>
-                <li><a href="#">Marketing Service</a></li>
-              </ul>
+    <footer className="lo-footer">
+      <div className="container">
+        <div className="row">
+          <div className="col-lg-4 col-md-6 mb-4">
+            <h4>Uyen Thanh House</h4>
+            <p>Tiệm váy lolita &amp; cosplay nhỏ xinh. Mua hoặc thuê theo ngày, để bạn được làm nàng công chúa trong mọi buổi hẹn, chụp ảnh hay lễ hội ✿</p>
+            <div className="lo-social">
+              <Link to="/user/messenger" aria-label="Nhắn tin cho shop"><i className="fa-brands fa-facebook-messenger" /></Link>
+              <a href="mailto:uyenthanhhouse@gmail.com" aria-label="Email"><i className="fa-solid fa-envelope" /></a>
+              <a href="tel:0792322310" aria-label="Gọi điện"><i className="fa-solid fa-phone" /></a>
             </div>
-            <div className="col-lg-2 col-md-6 single-footer-widget">
-              <h4>Quick Links</h4>
-              <ul>
-                <li><a href="#">Jobs</a></li>
-                <li><a href="#">Brand Assets</a></li>
-                <li><a href="#">Investor Relations</a></li>
-                <li><a href="#">Terms of Service</a></li>
-              </ul>
-            </div>
-            <div className="col-lg-2 col-md-6 single-footer-widget">
-              <h4>Features</h4>
-              <ul>
-                <li><a href="#">Jobs</a></li>
-                <li><a href="#">Brand Assets</a></li>
-                <li><a href="#">Investor Relations</a></li>
-                <li><a href="#">Terms of Service</a></li>
-              </ul>
-            </div>
-            <div className="col-lg-2 col-md-6 single-footer-widget">
-              <h4>Resources</h4>
-              <ul>
-                <li><a href="#">Guides</a></li>
-                <li><a href="#">Research</a></li>
-                <li><a href="#">Experts</a></li>
-                <li><a href="#">Agencies</a></li>
-              </ul>
-            </div>
-
           </div>
-          <div className="footer-bottom row align-items-center">
-            <p className="footer-text m-0 col-lg-8 col-md-12">{/* Link back to Colorlib can't be removed. Template is licensed under CC BY 3.0. */}
-              Bản quyền ©2024 UyenThanhHouse <i className="fa fa-heart-o" aria-hidden="true" />  <a href="https://colorlib.com" target="_blank"></a>
-              {/* Link back to Colorlib can't be removed. Template is licensed under CC BY 3.0. */}</p>
-
+          <div className="col-lg-2 col-md-6 mb-4">
+            <h4>Mua sắm</h4>
+            <ul>
+              <li><Link to="/shop">Cửa hàng</Link></li>
+              <li><Link to="/voucher">Ưu đãi</Link></li>
+              <li><Link to="/blog">Tin tức</Link></li>
+            </ul>
+          </div>
+          <div className="col-lg-3 col-md-6 mb-4">
+            <h4>Thuê váy</h4>
+            <ul>
+              <li><Link to="/rules">Nội quy cho thuê</Link></li>
+              <li><Link to="/shopcart">Giỏ hàng</Link></li>
+              <li><Link to="/login">Tài khoản của tôi</Link></li>
+            </ul>
+          </div>
+          <div className="col-lg-3 col-md-6 mb-4 text-center">
+            <Mascot className="lo-footer-mascot" />
+            <p className="mt-2 mb-0">0792 322 310<br />uyenthanhhouse@gmail.com</p>
           </div>
         </div>
-      </footer>
-
-    </div>
+        <div className="lo-footer-bottom">
+          <span>Bản quyền ©{year} Uyen Thanh House ♡</span>
+          {/* Template gốc của Colorlib dùng giấy phép CC BY 3.0: giữ dòng ghi công này */}
+          <span>Template gốc bởi <a href="https://colorlib.com" target="_blank" rel="noopener noreferrer">Colorlib</a></span>
+        </div>
+      </div>
+    </footer>
   );
 }
 
