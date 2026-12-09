@@ -20,7 +20,7 @@ const Header = props => {
 
 
     useEffect(() => {
-        socketRef.current = socketIOClient.connect(host)
+        socketRef.current = socketIOClient.connect(host, { auth: { token: (localStorage.getItem('token') || '').replace(/"/g, '') } })
         const userData = JSON.parse(localStorage.getItem('userData'));
         setUser(userData)
         if (userData) {

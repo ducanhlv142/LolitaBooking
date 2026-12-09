@@ -383,7 +383,15 @@ CREATE TABLE `productdetailsizes` (
   `weight` varchar(255) DEFAULT NULL,
   `sizeId` varchar(255) DEFAULT NULL,
   `createdAt` datetime NOT NULL,
-  `updatedAt` datetime NOT NULL
+  `updatedAt` datetime NOT NULL,
+  `bustMin` int(11) DEFAULT NULL,
+  `bustMax` int(11) DEFAULT NULL,
+  `waistMin` int(11) DEFAULT NULL,
+  `waistMax` int(11) DEFAULT NULL,
+  `fitHeightMin` int(11) DEFAULT NULL,
+  `fitHeightMax` int(11) DEFAULT NULL,
+  `fitWeightMin` int(11) DEFAULT NULL,
+  `fitWeightMax` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --

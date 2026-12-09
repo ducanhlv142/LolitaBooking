@@ -13,10 +13,14 @@ const STAFF_ROLES = [ROLES.ADMIN, ROLES.SALER]
 const isStaff = (user) => !!user && STAFF_ROLES.includes(user.roleId)
 
 let getUserFromRequest = (req) => {
+    const header = req.headers.authorization
+    if (!header) return Promise.resolve({ status: 401, errMessage: "You're not authenticated!" })
+    return getUserFromToken(header.split(' ')[1])
+}
+
+let getUserFromToken = (accessToken) => {
     return new Promise((resolve) => {
-        const header = req.headers.authorization
-        if (!header) return resolve({ status: 401, errMessage: "You're not authenticated!" })
-        const accessToken = header.split(' ')[1]
+        if (!accessToken) return resolve({ status: 401, errMessage: "You're not authenticated!" })
         jwt.verify(accessToken, secretString, async (err, payload) => {
             if (err) return resolve({ status: 403, errMessage: 'Token is not valid!' })
             try {
@@ -75,3 +79,4 @@ module.exports = middlewareControllers
 module.exports.ROLES = ROLES
 module.exports.STAFF_ROLES = STAFF_ROLES
 module.exports.isStaff = isStaff
+module.exports.getUserFromToken = getUserFromToken

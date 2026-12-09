@@ -15,7 +15,15 @@ module.exports = (sequelize, DataTypes) => {
         height: DataTypes.STRING,
         weight: DataTypes.STRING,
         sizeId: DataTypes.STRING,
-       
+        // Số đo người mặc vừa size này (cm / kg). Dùng cho gợi ý size.
+        bustMin: DataTypes.INTEGER,
+        bustMax: DataTypes.INTEGER,
+        waistMin: DataTypes.INTEGER,
+        waistMax: DataTypes.INTEGER,
+        fitHeightMin: DataTypes.INTEGER,
+        fitHeightMax: DataTypes.INTEGER,
+        fitWeightMin: DataTypes.INTEGER,
+        fitWeightMax: DataTypes.INTEGER,
     }, {
         sequelize,
         modelName: 'ProductDetailSize',
