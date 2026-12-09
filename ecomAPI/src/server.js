@@ -4,7 +4,8 @@ import viewEngine from "./config/viewEngine";
 import initwebRoutes from "./route/web";
 import connectDB from "./config/connectDB";
 import http from 'http'
-import {sendMessage} from './services/messageService'
+import { sendMessage, canAccessRoom } from './services/messageService'
+import { getUserFromToken, isStaff } from './middlewares/jwtVerify'
 require('dotenv').config();
 let app = express();
 
@@ -37,21 +38,39 @@ const socketIo = require("socket.io")(server, {
         origin: allowedOrigins,
     }
   }); 
-socketIo.on("connection", (socket) => { 
-    console.log("New client connected" + socket.id); 
-  
-    socket.on("sendDataClient", function(data) { 
-      sendMessage(data)
-      socketIo.emit("sendDataServer", { data });
+// Socket chat: xác thực bằng JWT (client gửi qua handshake auth.token).
+// Bản cũ ai cũng gửi tin dưới tên người khác được, và mọi tin nhắn bị phát cho tất cả client đang kết nối.
+socketIo.use(async (socket, next) => {
+    const token = socket.handshake.auth && socket.handshake.auth.token
+    if (token) {
+        const result = await getUserFromToken(String(token).replace(/"/g, ''))
+        if (result.user) socket.user = result.user
+    }
+    next()
+})
+socketIo.on("connection", (socket) => {
+    if (socket.user) {
+        socket.join(`user:${socket.user.id}`)
+        if (isStaff(socket.user)) socket.join('staff')
+    }
+
+    socket.on("sendDataClient", async function (data) {
+        try {
+            if (!socket.user || !data || !data.text) return
+            const room = await canAccessRoom(socket.user, data.roomId)
+            if (!room) return
+            await sendMessage({ text: String(data.text).slice(0, 2000), roomId: room.id, userId: socket.user.id })
+            // Chỉ báo cho người trong phòng + staff; client tự gọi API để tải lại tin
+            socketIo.to(`user:${room.userOne}`).to('staff').emit("sendDataServer", { data: { roomId: room.id } });
+        } catch (e) {
+            console.log(e)
+        }
     })
-    socket.on("loadRoomClient", function(data) { 
-    
-      socketIo.emit("loadRoomServer", { data });
+    socket.on("loadRoomClient", function () {
+        if (!socket.user) return
+        socketIo.to(`user:${socket.user.id}`).to('staff').emit("loadRoomServer", { data: {} });
     })
-    socket.on("disconnect", () => {
-      console.log("Client disconnected"); 
-    });
-  });
+});
 let port = process.env.PORT || 6969;
 
 server.listen(port, () => {

@@ -14,7 +14,10 @@ let createNewRoom = async (req, res) => {
 }
 let sendMessage = async (req, res) => {
     try {
-        let data = await messageService.sendMessage(req.body);
+        if (!(await messageService.canAccessRoom(req.user, req.body.roomId))) {
+            return res.status(403).json({ errCode: 403, errMessage: 'Bạn không có quyền với phòng chat này' })
+        }
+        let data = await messageService.sendMessage({ ...req.body, userId: req.user.id });
         return res.status(200).json(data);
     } catch (error) {
         console.log(error)
@@ -26,7 +29,10 @@ let sendMessage = async (req, res) => {
 }
 let loadMessage = async (req, res) => {
     try {
-        let data = await messageService.loadMessage(req.query);
+        if (!(await messageService.canAccessRoom(req.user, req.query.roomId))) {
+            return res.status(403).json({ errCode: 403, errMessage: 'Bạn không có quyền với phòng chat này' })
+        }
+        let data = await messageService.loadMessage({ ...req.query, userId: req.user.id });
         return res.status(200).json(data);
     } catch (error) {
         console.log(error)

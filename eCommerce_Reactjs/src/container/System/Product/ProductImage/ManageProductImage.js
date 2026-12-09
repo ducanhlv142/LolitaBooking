@@ -134,7 +134,8 @@ const ManageProductImage = () => {
                 width: data.width,
                 height: data.height,
                 stock: data.stock,
-                weight: data.weight
+                weight: data.weight,
+                ...(data.fit || {})
             })
             if (response && response.errCode === 0) {
                 toast.success("Thêm kích thước thành công !")
@@ -151,7 +152,8 @@ const ManageProductImage = () => {
                 height: data.height,
                 stock: data.stock,
                 id: data.id,
-                weight: data.weight
+                weight: data.weight,
+                ...(data.fit || {})
             })
             if (response && response.errCode === 0) {
                 setproductSizeId('')

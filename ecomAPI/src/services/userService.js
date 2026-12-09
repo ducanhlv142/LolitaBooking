@@ -3,6 +3,8 @@ import bcrypt from "bcryptjs";
 import emailService from "./emailService";
 import { v4 as uuidv4 } from 'uuid';
 import CommonUtils from '../utils/CommonUtils';
+import { verifyFirebaseIdToken } from '../utils/firebaseAuth';
+const crypto = require('crypto');
 const { Op } = require("sequelize");
 require('dotenv').config();
 const salt = bcrypt.genSaltSync(10);
@@ -183,7 +185,11 @@ let handleLogin = (data) => {
                     })
                     if (user) {
                         let check = await bcrypt.compareSync(data.password, user.password);
-                        if (check) {
+                        if (check && data.password === LEGACY_SOCIAL_PASSWORD) {
+                            // Tài khoản tạo bằng Google/Facebook ở bản cũ đều có chung mật khẩu này -> chặn
+                            userData.errCode = 3;
+                            userData.errMessage = 'Tài khoản này đăng nhập bằng Google/Facebook. Hãy dùng nút đăng nhập mạng xã hội hoặc "Quên mật khẩu".';
+                        } else if (check) {
                             userData.errCode = 0;
                             userData.errMessage = 'Ok';
 
@@ -544,12 +550,57 @@ let checkPhonenumberEmail = (data) => {
         }
     })
 }
+const LEGACY_SOCIAL_PASSWORD = 'passwordsecrect'
+
+// Đăng nhập Google/Facebook: server tự xác thực Firebase ID token rồi mới cấp JWT
+let handleLoginSocial = async (data) => {
+    if (!data || !data.idToken) return { errCode: 1, errMessage: 'Missing required parameters!' }
+    let payload
+    try {
+        payload = await verifyFirebaseIdToken(data.idToken)
+    } catch (e) {
+        return { errCode: 2, errMessage: 'Đăng nhập mạng xã hội không hợp lệ' }
+    }
+    const email = payload.email
+    if (!email) return { errCode: 3, errMessage: 'Tài khoản mạng xã hội không có email' }
+
+    let user = await db.User.findOne({ where: { email: email }, raw: true })
+    if (user) {
+        // Chỉ ghép vào tài khoản có sẵn khi provider xác nhận email là thật
+        if (!payload.email_verified) {
+            return { errCode: 4, errMessage: 'Email này đã có tài khoản. Hãy đăng nhập bằng mật khẩu.' }
+        }
+        if (user.statusId !== 'S1') return { errCode: 5, errMessage: 'Tài khoản đã bị khoá' }
+    } else {
+        const randomPassword = crypto.randomBytes(24).toString('hex')
+        await db.User.create({
+            email: email,
+            password: await hashUserPasswordFromBcrypt(randomPassword),
+            lastName: payload.name || email.split('@')[0],
+            phonenumber: payload.phone_number || null,
+            image: typeof data.avatar === 'string' && data.avatar.startsWith('data:image/') && data.avatar.length < 2 * 1024 * 1024 ? data.avatar : null,
+            roleId: 'R2',
+            statusId: 'S1',
+            isActiveEmail: payload.email_verified ? 1 : 0,
+            usertoken: '',
+        })
+        user = await db.User.findOne({ where: { email: email }, raw: true })
+    }
+    return {
+        errCode: 0,
+        errMessage: 'Ok',
+        user: { email: user.email, roleId: user.roleId, firstName: user.firstName, lastName: user.lastName, id: user.id },
+        accessToken: CommonUtils.encodeToken(user.id)
+    }
+}
+
 let getRoleOfUser = async (id) => {
     if (!id) return undefined
     let user = await db.User.findOne({ where: { id: id }, attributes: ['roleId'], raw: true })
     return user ? user.roleId : undefined
 }
 module.exports = {
+    handleLoginSocial: handleLoginSocial,
     getRoleOfUser: getRoleOfUser,
     handleCreateNewUser: handleCreateNewUser,
     deleteUser: deleteUser,

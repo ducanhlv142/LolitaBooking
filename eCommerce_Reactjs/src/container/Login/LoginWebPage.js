@@ -4,7 +4,7 @@ import { useHistory } from "react-router";
 import { toast } from 'react-toastify';
 import './LoginWebPage.css';
 import { FacebookLoginButton, GoogleLoginButton } from "react-social-login-buttons";
-import { handleLoginService, checkPhonenumberEmail, createNewUser } from '../../services/userService';
+import { handleLoginService, checkPhonenumberEmail, loginSocialService } from '../../services/userService';
 import Otp from "./Otp";
 import { authentication } from "../../utils/firebase";
 import { signInWithPopup, FacebookAuthProvider, GoogleAuthProvider } from 'firebase/auth'
@@ -12,7 +12,7 @@ import { async } from "@firebase/util";
 const LoginWebPage = () => {
 
     const [inputValues, setInputValues] = useState({
-        email: '', password: 'passwordsecrect', lastName: '', phonenumber: '', isOpen: false, dataUser: {}
+        email: '', password: '', lastName: '', phonenumber: '', isOpen: false, dataUser: {}
     });
     let history = useHistory()
     const handleOnChange = event => {
@@ -49,36 +49,6 @@ const LoginWebPage = () => {
             toast.error(res.errMessage)
         }
     }
-    let handleLoginSocial = async (email) => {
-        const element = document.querySelector('form');
-        element.addEventListener('submit', event => {
-            event.preventDefault();
-
-        });
-        let res = await handleLoginService({
-            email: email,
-            password: inputValues.password
-        })
-
-
-        if (res && res.errCode === 0) {
-
-
-            localStorage.setItem("userData", JSON.stringify(res.user))
-            localStorage.setItem("token", JSON.stringify(res.accessToken))
-            if (res.user.roleId === "R1" || res.user.roleId === "R4") {
-                window.location.href = "/admin"
-
-            }
-            else {
-                window.location.href = "/"
-            }
-        }
-        else {
-            toast.error(res.errMessage)
-        }
-    }
-
     let handleSaveUser = async () => {
         const element = document.querySelector('form');
         element.addEventListener('submit', event => {
@@ -131,45 +101,28 @@ const LoginWebPage = () => {
                 console.log(err.message)
             })
     }
+    // Gửi Firebase ID token cho server xác thực. Server tự tạo tài khoản nếu chưa có và cấp JWT.
     let LoginWithSocial = async (re) => {
-        let res = await checkPhonenumberEmail({
-            phonenumber: re.user.providerData[0].phoneNumber,
-            email: re.user.providerData[0].email
-        })
-
-        if (res.isCheck === true) {
-            setInputValues({
-                ...inputValues,
-                ["email"]: re.user.providerData[0].email,
-
-
-            })
-            handleLoginSocial(re.user.providerData[0].email)
-
-        } else {
-            getBase64FromUrl(re.user.providerData[0].photoURL).then(async (value) => {
-
-                let res = await createNewUser({
-
-
-                    email: re.user.providerData[0].email,
-                    lastName: re.user.providerData[0].displayName,
-                    phonenumber: re.user.providerData[0].phoneNumber,
-                    avatar: value,
-                    roleId: "R2",
-                    password: inputValues.password
-                })
-                if (res && res.errCode === 0) {
-                    toast.success("Tạo tài khoản thành công")
-                    handleLoginSocial(re.user.providerData[0].email)
-
-
+        try {
+            let idToken = await re.user.getIdToken()
+            let avatar = null
+            try {
+                if (re.user.photoURL) avatar = await getBase64FromUrl(re.user.photoURL)
+            } catch (e) { avatar = null }
+            let res = await loginSocialService({ idToken, avatar })
+            if (res && res.errCode === 0) {
+                localStorage.setItem("userData", JSON.stringify(res.user))
+                localStorage.setItem("token", JSON.stringify(res.accessToken))
+                if (res.user.roleId === "R1" || res.user.roleId === "R4") {
+                    window.location.href = "/admin"
                 } else {
-                    toast.error(res.errMessage)
+                    window.location.href = "/"
                 }
-            })
-
-
+            } else {
+                toast.error(res && res.errMessage ? res.errMessage : 'Đăng nhập thất bại')
+            }
+        } catch (e) {
+            toast.error('Đăng nhập thất bại')
         }
     }
     let signInwithGoogle = async () => {

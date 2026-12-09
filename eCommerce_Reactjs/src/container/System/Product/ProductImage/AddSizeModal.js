@@ -19,10 +19,19 @@ import {
 
 
 
+const FIT_FIELDS = ['bustMin', 'bustMax', 'waistMin', 'waistMax', 'fitHeightMin', 'fitHeightMax', 'fitWeightMin', 'fitWeightMax']
+const FIT_ROWS = [
+    { label: 'Vòng ngực (cm)', min: 'bustMin', max: 'bustMax' },
+    { label: 'Vòng eo (cm)', min: 'waistMin', max: 'waistMax' },
+    { label: 'Chiều cao người mặc (cm)', min: 'fitHeightMin', max: 'fitHeightMax' },
+    { label: 'Cân nặng người mặc (kg)', min: 'fitWeightMin', max: 'fitWeightMax' },
+]
 const AddSizeModal = (props) => {
     const { data: dataSize } = useFetchAllcode('SIZE')
     const [inputValues, setInputValues] = useState({
-        sizeId: '', width: '', height: '', isActionUpdate: false, id: '', weight: ''
+        sizeId: '', width: '', height: '', isActionUpdate: false, id: '', weight: '',
+        // số đo người mặc vừa size này (dùng cho gợi ý size)
+        bustMin: '', bustMax: '', waistMin: '', waistMax: '', fitHeightMin: '', fitHeightMax: '', fitWeightMin: '', fitWeightMax: ''
     });
     const handleOnChange = event => {
         const { name, value } = event.target;
@@ -42,7 +51,8 @@ const AddSizeModal = (props) => {
                 if (res && res.errCode === 0) {
                     setInputValues({
                         ...inputValues, ["isActionUpdate"]: true, ["sizeId"]: res.data.sizeId, ["width"]: res.data.width,
-                        ["height"]: res.data.height,  ["weight"]: res.data.weight
+                        ["height"]: res.data.height,  ["weight"]: res.data.weight,
+                        ...FIT_FIELDS.reduce((o, f) => ({ ...o, [f]: res.data[f] === null || res.data[f] === undefined ? '' : res.data[f] }), {})
                     })
 
                 }
@@ -58,13 +68,14 @@ const AddSizeModal = (props) => {
             height: inputValues.height,
             isActionUpdate: inputValues.isActionUpdate,
             id: props.productSizeId,
-            weight: inputValues.weight
+            weight: inputValues.weight,
+            fit: FIT_FIELDS.reduce((o, f) => ({ ...o, [f]: inputValues[f] }), {})
         })
-        setInputValues({ ...inputValues, ["sizeId"]: '',  ["width"]: '', ["height"]: '', ["weight"]: '', ["isActionUpdate"]: false })
+        setInputValues({ ...inputValues, ["sizeId"]: '',  ["width"]: '', ["height"]: '', ["weight"]: '', ["isActionUpdate"]: false, ...FIT_FIELDS.reduce((o, f) => ({ ...o, [f]: '' }), {}) })
     }
     let handleCloseModal = () => {
         props.closeModal()
-        setInputValues({ ...inputValues, ["sizeId"]: '', ["width"]: '', ["height"]: '', ["weight"]: '', ["isActionUpdate"]: false })
+        setInputValues({ ...inputValues, ["sizeId"]: '', ["width"]: '', ["height"]: '', ["weight"]: '', ["isActionUpdate"]: false, ...FIT_FIELDS.reduce((o, f) => ({ ...o, [f]: '' }), {}) })
 
     }
     return (
@@ -105,6 +116,19 @@ const AddSizeModal = (props) => {
                             <input value={inputValues.weight} name="weight" onChange={(event) => handleOnChange(event)} type="text" className="form-control"
                             />
                         </div>
+                        <div className="col-12">
+                            <hr />
+                            <b>Số đo người mặc vừa</b> <small>(để trống nếu không có; dùng cho gợi ý size)</small>
+                        </div>
+                        {FIT_ROWS.map(row => (
+                            <div className="col-12 form-group" key={row.min}>
+                                <label>{row.label}: từ / đến</label>
+                                <div style={{ display: 'flex', gap: '8px' }}>
+                                    <input value={inputValues[row.min]} name={row.min} onChange={(event) => handleOnChange(event)} type="number" min="0" className="form-control" placeholder="từ" />
+                                    <input value={inputValues[row.max]} name={row.max} onChange={(event) => handleOnChange(event)} type="number" min="0" className="form-control" placeholder="đến" />
+                                </div>
+                            </div>
+                        ))}
                         
                     </div>
                 </ModalBody>
