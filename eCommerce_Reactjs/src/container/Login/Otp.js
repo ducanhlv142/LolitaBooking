@@ -144,7 +144,7 @@ const Otp = (props) => {
                     <div>
                         <small>
                             Bạn không nhận được Otp ?
-                            <a onClick={() => resendOTP()} style={{ color: '#3366FF' }} className="text-decoration-none ml-2">Gửi lại</a>
+                            <a onClick={() => resendOTP()} style={{ color: '#c2185b' }} className="text-decoration-none ml-2">Gửi lại</a>
                         </small>
                     </div>
                     <div className="mt-3 mb-5">

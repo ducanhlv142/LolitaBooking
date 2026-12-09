@@ -1,11 +1,8 @@
 import React from 'react';
 import { useEffect, useState } from 'react';
-import bannerPhoto from '../../../src/resources/img/banner-voucher.jfif'
-import voucherTodayPhoto from '../../../src/resources/img/voucher-today.png'
-import voucherAllPhoto from '../../../src/resources/img/voucher-all.jfif';
-import applyVoucherPhoto from '../../../src/resources/img/applyVoucher.jfif';
 import logoVoucher from '../../../src/resources/img/logoVoucher.png'
 import './VoucherHomePage.scss';
+import Mascot from '../../component/Lolita/Mascot';
 import VoucherItem from './VoucherItem';
 import { getAllVoucher } from '../../services/userService';
 import moment, { now } from 'moment';
@@ -95,12 +92,18 @@ function VoucherHomePage(props) {
     }
     return (
         <div className="voucher-container">
-            <div className="voucher-banner">
-                <img className="photo-banner" src={bannerPhoto}></img>
-                <img src={voucherTodayPhoto}></img>
-                <img src={voucherAllPhoto}></img>
-                <img src={applyVoucherPhoto}></img>
+            <div className="lo-voucher-hero">
+                <div className="lo-vh-text">
+                    <span className="lo-vh-tag">LoliKun Sale ♡</span>
+                    <h1>Kho voucher <em>ngọt ngào</em></h1>
+                    <p>Lưu voucher vào kho rồi dùng khi đặt mua. Số lượng có hạn, chỉ áp dụng cho đơn hàng thoả điều kiện chương trình.</p>
+                    <div className="lo-vh-coupons" aria-hidden="true">
+                        <span>-10%</span><span>-50K</span><span>FREESHIP</span>
+                    </div>
+                </div>
+                <Mascot className="lo-vh-mascot" />
             </div>
+            <h2 className="lo-vh-title"><span>Voucher hôm nay</span></h2>
             <div className="voucher-list">
                 {dataVoucher && dataVoucher.length > 0 &&
                     dataVoucher.map((item, index) => {

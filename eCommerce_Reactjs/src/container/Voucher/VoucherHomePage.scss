@@ -27,3 +27,105 @@
         margin-top: 40px;
     }
 }
+// ---------- Banner voucher theo theme lolita ----------
+.lo-voucher-hero {
+    width: 100%;
+    max-width: 1200px;
+    margin: 30px auto 10px;
+    padding: 40px 48px;
+    border-radius: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    position: relative;
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 85% 20%, rgba(255, 255, 255, .6) 0 60px, transparent 61px),
+        radial-gradient(circle at 10% 90%, rgba(255, 255, 255, .4) 0 90px, transparent 91px),
+        linear-gradient(120deg, #ffd6e7 0%, #f8bbd9 45%, #d9c8f5 100%);
+    box-shadow: 0 16px 40px rgba(232, 93, 154, .2);
+
+    .lo-vh-tag {
+        display: inline-block;
+        background: #fff;
+        color: #c2185b;
+        font-weight: 700;
+        border-radius: 999px;
+        padding: 4px 14px;
+        letter-spacing: 1px;
+    }
+
+    h1 {
+        font-family: 'Dancing Script', cursive;
+        font-size: 60px;
+        color: #5b3b4c;
+        margin: 12px 0 8px;
+
+        em {
+            font-style: normal;
+            color: #c2185b;
+        }
+    }
+
+    p {
+        max-width: 520px;
+        color: #5b3b4c;
+        font-size: 16px;
+    }
+
+    .lo-vh-coupons {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-top: 10px;
+
+        span {
+            position: relative;
+            background: #fff;
+            color: #c2185b;
+            font-weight: 800;
+            padding: 10px 22px;
+            border-radius: 10px;
+            border: 2px dashed #e85d9a;
+            animation: lo-float 3s ease-in-out infinite;
+
+            &:nth-child(2) { animation-delay: .4s; }
+            &:nth-child(3) { animation-delay: .8s; }
+        }
+    }
+
+    .lo-vh-mascot {
+        width: 220px;
+        flex-shrink: 0;
+        animation: lo-float 4s ease-in-out infinite;
+    }
+}
+
+.lo-vh-title {
+    width: 100%;
+    max-width: 1200px;
+    margin: 30px auto 20px;
+    font-family: 'Dancing Script', cursive;
+    color: #c2185b;
+    font-size: 40px;
+}
+
+@media (max-width: 1240px) {
+    .voucher-container .voucher-list {
+        width: 100%;
+        padding: 0 16px;
+    }
+}
+
+@media (max-width: 767px) {
+    .lo-voucher-hero {
+        flex-direction: column;
+        padding: 28px 20px;
+        border-radius: 0;
+
+        h1 { font-size: 42px; }
+
+        .lo-vh-mascot { width: 140px; }
+    }
+}
