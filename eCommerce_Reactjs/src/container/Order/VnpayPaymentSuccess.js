@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useHistory, useParams,useLocation  } from 'react-router-dom';
 
 import {
-    paymentOrderVnpaySuccessService
+    paymentOrderVnpaySuccessService, confirmRentalVnpayService
 } from '../../services/userService';
 import './OrderHomePage.scss';
 
@@ -24,12 +24,26 @@ function VnpayPaymentSuccess(props) {
         })
         let orderData = JSON.parse(localStorage.getItem("orderData"))
         localStorage.removeItem("orderData")
-        if (orderData && orderData.checkoutToken) {
+        if (orderData && orderData.checkoutToken && orderData.kind === 'rental') {
+            createRental({ vnpParams, checkoutToken: orderData.checkoutToken })
+        } else if (orderData && orderData.checkoutToken) {
             createNewOrder({ vnpParams, checkoutToken: orderData.checkoutToken })
         } else if (vnpParams.vnp_ResponseCode && vnpParams.vnp_ResponseCode !== '00') {
             toast.error("Giao dịch VNPay không thành công hoặc đã bị huỷ")
         }
     }, [])
+    let createRental = async (data) => {
+        let res = await confirmRentalVnpayService(data)
+        if (res && res.errCode == 0) {
+            toast.success("Thanh toán đơn thuê thành công")
+            const userData = JSON.parse(localStorage.getItem('userData'));
+            setTimeout(() => {
+                window.location.href = '/user/rental/' + userData.id
+            }, 2000)
+        } else {
+            toast.error(res && res.errMessage ? res.errMessage : 'Thanh toán thất bại')
+        }
+    }
     let createNewOrder = async (data) =>{
         let res = await paymentOrderVnpaySuccessService(data)
         if(res && res.errCode ==0){

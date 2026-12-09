@@ -21,6 +21,14 @@ module.exports = (sequelize, DataTypes) => {
         originalPrice: DataTypes.BIGINT,
         discountPrice: DataTypes.BIGINT,
         description: DataTypes.TEXT('long'),
+        // Bán / cho thuê: một mẫu có thể vừa bán vừa cho thuê
+        saleEnabled: { type: DataTypes.BOOLEAN, defaultValue: true },
+        rentEnabled: { type: DataTypes.BOOLEAN, defaultValue: false },
+        rentPricePerDay: DataTypes.BIGINT,  // giá thuê / ngày
+        rentDeposit: DataTypes.BIGINT,      // tiền cọc / bộ
+        lateFeePerDay: DataTypes.BIGINT,    // phí trả trễ / ngày / bộ
+        minRentDays: DataTypes.INTEGER,
+        maxRentDays: DataTypes.INTEGER,
     }, {
         sequelize,
         modelName: 'ProductDetail',

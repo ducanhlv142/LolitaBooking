@@ -348,6 +348,7 @@ const ManageProductImage = () => {
                                         <th>Chiều dài</th>
                                         <th>Khối lượng</th>
                                         <th>Số lượng tồn</th>
+                                        <th>Bộ cho thuê</th>
                                         <th>Thao tác</th>
                                     </tr>
                                 </thead>
@@ -363,6 +364,7 @@ const ManageProductImage = () => {
                                                     <td>{item.height}</td>
                                                     <td>{item.weight}</td>
                                                     <td>{item.stock}</td>
+                                                    <td>{item.rentQuantity || 0}</td>
                                                     <td>
 
                                                         <span onClick={() => handleEditProductSize(item.id)} style={{ color: '#0E6DFE', cursor: 'pointer' }}   >Edit</span>

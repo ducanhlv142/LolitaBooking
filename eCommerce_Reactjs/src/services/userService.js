@@ -431,7 +431,21 @@ const createNewReceiptDetailService = (data) => {
 const getExchangeRate = () => {
     return axios.get(`https://tygia.com/json.php?ran=0&gold=0&bank=VIETCOM&date=now`)
 }
+//===================RENTAL (thuê váy)===============//
+const getRentalAvailabilityService = (productDetailSizeId, days = 60) => {
+    return axios.get(`/api/rental/availability?productDetailSizeId=${productDetailSizeId}&days=${days}`)
+}
+const quoteRentalService = (data) => axios.post(`/api/rental/quote`, data)
+const createRentalService = (data) => axios.post(`/api/rental/create`, data)
+const createRentalVnpayService = (data) => axios.post(`/api/rental/payment-vnpay`, data)
+const confirmRentalVnpayService = (data) => axios.post(`/api/rental/payment-vnpay-success`, data)
+const getMyRentalsService = () => axios.get(`/api/rental/my`)
+const cancelRentalService = (data) => axios.put(`/api/rental/cancel`, data)
+const getAllRentalsService = (data) => axios.get(`/api/rental/all?statusId=${data.statusId || 'ALL'}&date=${data.date || ''}`)
+const updateRentalStatusService = (data) => axios.put(`/api/rental/update-status`, data)
 export {
+    getRentalAvailabilityService, quoteRentalService, createRentalService, createRentalVnpayService, confirmRentalVnpayService,
+    getMyRentalsService, cancelRentalService, getAllRentalsService, updateRentalStatusService,
     getAllUsers, getAllCodeService, createNewUser, DeleteUserService, getDetailUserById, UpdateUserService,
     loginSocialService, previewOrderService, createAllCodeService, getDetailAllcodeById, UpdateAllcodeService, DeleteAllcodeService, handleLoginService,
     handleSendVerifyEmail, handleVerifyEmail, handleChangePassword, CreateNewProduct, getAllProductUser, getAllProductAdmin,

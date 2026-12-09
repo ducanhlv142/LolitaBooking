@@ -96,6 +96,9 @@ let buildCheckout = async (userId, input, { transaction, lock } = {}) => {
         if (!detail || !product || product.statusId !== 'S1') {
             throw new CheckoutError(4, 'Có sản phẩm trong giỏ đã ngừng bán')
         }
+        if (detail.saleEnabled === false || detail.saleEnabled === 0) {
+            throw new CheckoutError(4, `"${product.name} | ${detail.nameDetail}" chỉ cho thuê, không bán`)
+        }
         let quantity = qtyBySize[sizeId]
         let stock = await getStock(sizeId, transaction)
         if (quantity > stock) {
