@@ -1,4 +1,14 @@
 import commentService from '../services/commentService'
+import db from '../models/index';
+import { isStaff } from '../middlewares/jwtVerify';
+
+// Chỉ người viết hoặc staff được xoá review/comment
+let canDeleteComment = async (user, id) => {
+    if (!id) return false
+    let c = await db.Comment.findOne({ where: { id }, raw: true })
+    if (!c) return false
+    return isStaff(user) || String(c.userId) === String(user.id)
+}
 
 let createNewReview = async (req, res) => {
     try {
@@ -41,6 +51,12 @@ let ReplyReview = async (req, res) => {
 let deleteReview = async (req, res) => {
     try {
 
+        if (!(await canDeleteComment(req.user, req.body.id))) {
+            return res.status(403).json({ errCode: 403, errMessage: 'Bạn không có quyền xoá mục này' })
+        }
+        if (!(await canDeleteComment(req.user, req.body.id))) {
+            return res.status(403).json({ errCode: 403, errMessage: 'Bạn không có quyền xoá mục này' })
+        }
         let data = await commentService.deleteReview(req.body);
         return res.status(200).json(data);
     } catch (error) {
@@ -92,6 +108,12 @@ let ReplyComment = async (req, res) => {
 let deleteComment = async (req, res) => {
     try {
 
+        if (!(await canDeleteComment(req.user, req.body.id))) {
+            return res.status(403).json({ errCode: 403, errMessage: 'Bạn không có quyền xoá mục này' })
+        }
+        if (!(await canDeleteComment(req.user, req.body.id))) {
+            return res.status(403).json({ errCode: 403, errMessage: 'Bạn không có quyền xoá mục này' })
+        }
         let data = await commentService.deleteComment(req.body);
         return res.status(200).json(data);
     } catch (error) {

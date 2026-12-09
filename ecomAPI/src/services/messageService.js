@@ -90,7 +90,7 @@ let loadMessage = (data) => {
               })
               
              for(let i =0 ; i< message.length; i++){
-                message[i].userData = await db.User.findOne({where:{id:message[i].userId}})
+                message[i].userData = await db.User.findOne({where:{id:message[i].userId}, attributes:{exclude:['password','usertoken']}})
                 if(message[i].userData.image){
                     message[i].userData.image = new Buffer(message[i].userData.image, 'base64').toString('binary');
                 }
@@ -121,11 +121,11 @@ let listRoomOfUser = (userId) => {
              for(let i =0 ; i< room.length; i++){
                 room[i].messageData = await db.Message.findAll({where:{roomId:room[i].id}})
 
-                room[i].userOneData = await db.User.findOne({where:{id:room[i].userOne}})
+                room[i].userOneData = await db.User.findOne({where:{id:room[i].userOne}, attributes:{exclude:['password','usertoken']}})
                 if(room[i].userOneData.image){
                     room[i].userOneData.image = new Buffer(room[i].userOneData.image, 'base64').toString('binary');
                 }
-                room[i].userTwoData = await db.User.findOne({where:{id:room[i].userTwo}})
+                room[i].userTwoData = await db.User.findOne({where:{id:room[i].userTwo}, attributes:{exclude:['password','usertoken']}})
                 if(room[i].userTwoData.image){
                     room[i].userTwoData.image = new Buffer(room[i].userTwoData.image, 'base64').toString('binary');
                 }
@@ -151,11 +151,11 @@ let listRoomOfAdmin = () => {
                   })
                  for(let i =0 ; i< room.length; i++){
                     room[i].messageData = await db.Message.findAll({where:{roomId:room[i].id}})
-                    room[i].userOneData = await db.User.findOne({where:{id:room[i].userOne}})
+                    room[i].userOneData = await db.User.findOne({where:{id:room[i].userOne}, attributes:{exclude:['password','usertoken']}})
                     if(room[i].userOneData.image){
                         room[i].userOneData.image = new Buffer(room[i].userOneData.image, 'base64').toString('binary');
                     }
-                    room[i].userTwoData = await db.User.findOne({where:{id:room[i].userTwo}})
+                    room[i].userTwoData = await db.User.findOne({where:{id:room[i].userTwo}, attributes:{exclude:['password','usertoken']}})
                     if(room[i].userTwoData.image){
                         room[i].userTwoData.image = new Buffer(room[i].userTwoData.image, 'base64').toString('binary');
                     }
@@ -172,7 +172,16 @@ let listRoomOfAdmin = () => {
         }
     })
 }
+// User chỉ được vào phòng của mình (userOne); staff (R1/R4) vào được mọi phòng
+let canAccessRoom = async (user, roomId) => {
+    if (!user || !roomId) return null
+    let room = await db.RoomMessage.findOne({ where: { id: roomId }, raw: true })
+    if (!room) return null
+    if (['R1', 'R4'].includes(user.roleId) || String(room.userOne) === String(user.id)) return room
+    return null
+}
 module.exports = {
+    canAccessRoom: canAccessRoom,
     createNewRoom: createNewRoom,
     sendMessage:sendMessage,
     loadMessage:loadMessage,

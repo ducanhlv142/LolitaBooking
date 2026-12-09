@@ -53,7 +53,7 @@ let getAllReviewByProductId = (id) => {
                             {
                                 where: { id: res[i].userId },
                                 attributes: {
-                                    exclude: ['password']
+                                    exclude: ['password', 'usertoken']
                                 },
                             })
                         res[i].user.image = new Buffer(res[i].user.image, 'base64').toString('binary')
@@ -175,7 +175,7 @@ let getAllCommentByBlogId = (id) => {
                             {
                                 where: { id: res[i].userId },
                                 attributes: {
-                                    exclude: ['password']
+                                    exclude: ['password', 'usertoken']
                                 },
                             })
                         res[i].user.image = new Buffer(res[i].user.image, 'base64').toString('binary')

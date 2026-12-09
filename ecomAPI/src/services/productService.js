@@ -786,6 +786,17 @@ let getAllProductDetailSizeById = (data) => {
         }
     })
 }
+// Số đo người mặc vừa (cm/kg): chỉ nhận số nguyên dương, rỗng thì để null
+const FIT_FIELDS = ['bustMin', 'bustMax', 'waistMin', 'waistMax', 'fitHeightMin', 'fitHeightMax', 'fitWeightMin', 'fitWeightMax']
+let pickFit = (data) => {
+    let out = {}
+    FIT_FIELDS.forEach(f => {
+        if (data[f] === undefined) return
+        let n = parseInt(data[f], 10)
+        out[f] = Number.isFinite(n) && n > 0 && n < 500 ? n : null
+    })
+    return out
+}
 let createNewProductDetailSize = (data) => {
     return new Promise(async (resolve, reject) => {
         try {
@@ -801,6 +812,7 @@ let createNewProductDetailSize = (data) => {
                     width: data.width,
                     height: data.height,
                     weight: data.weight,
+                    ...pickFit(data),
                 })
                 resolve({
                     errCode: 0,
@@ -858,6 +870,7 @@ let updateProductDetailSize = (data) => {
                     res.height = data.height
 
                     res.weight = data.weight
+                    Object.assign(res, pickFit(data))
                     await res.save();
                     resolve({
                         errCode: 0,

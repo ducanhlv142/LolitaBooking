@@ -6,6 +6,7 @@ import { toast } from 'react-toastify';
 import { addItemCartStart } from '../../action/ShopCartAction';
 import './InfoDetailProduct.scss';
 import CommonUtils from '../../utils/CommonUtils';
+import { suggestSize } from '../../utils/sizeSuggest';
 function InfoDetailProduct(props) {
     let { dataProduct } = props
     let [arrDetail, setarrDetail] = useState([])
@@ -15,9 +16,15 @@ function InfoDetailProduct(props) {
     const [activeLinkId, setactiveLinkId] = useState('')
     const [quantity, setquantity] = useState('')
     const [quantityProduct, setquantityProduct] = useState(1)
-    const [height, setHeight] = useState(''); // Chiều cao
-    const [weight, setWeight] = useState(''); // Cân nặng
-    const [recommendedSize, setRecommendedSize] = useState(''); // Size phù hợp
+    // Số đo người dùng (chỉ lưu trên máy người dùng, không gửi lên server)
+    const [body, setBody] = useState(() => {
+        try {
+            return JSON.parse(localStorage.getItem('bodyMeasure')) || { height: '', weight: '', bust: '', waist: '' }
+        } catch (e) {
+            return { height: '', weight: '', bust: '', waist: '' }
+        }
+    })
+    const [suggestion, setSuggestion] = useState(null)
 
     useEffect(() => {
 
@@ -69,27 +76,15 @@ function InfoDetailProduct(props) {
         }
 
     };
-    // Logic gợi ý size phù hợp
+    // Gợi ý size theo bảng size riêng của từng size (admin nhập), thiếu thì dùng bảng size chung
     useEffect(() => {
-        // Thực hiện logic ở đây để xác định size phù hợp dựa trên chiều cao và cân nặng
-        if (height && weight) {
-            if (height >= 145 && height <= 158 && weight < 50) {
-                setRecommendedSize("S");
-            } else if (height >= 155 && height <= 160 && weight >= 45 && weight <= 55) {
-                setRecommendedSize("M");
-            } else if (height >= 160 && height <= 167 && weight >= 54 && weight <= 60) {
-                setRecommendedSize("L");
-            } else if (height >= 167 && height <= 173 && weight >= 60 && weight <= 65) {
-                setRecommendedSize("XL");
-            } else if (height >= 170 && height <= 180 && weight >= 65 && weight <= 80) {
-                setRecommendedSize("XXL");
-            } else {
-                setRecommendedSize("None");
-            }
-        } else {
-            setRecommendedSize("None");
-        }
-    }, [height, weight]);
+        try { localStorage.setItem('bodyMeasure', JSON.stringify(body)) } catch (e) { }
+        setSuggestion(suggestSize(arrDetail && arrDetail.productDetailSize, body))
+    }, [body, arrDetail]);
+    let handleBodyChange = (event) => {
+        const { name, value } = event.target
+        setBody({ ...body, [name]: value })
+    }
 
     return (
         <div className="row s_product_inner">
@@ -179,25 +174,34 @@ function InfoDetailProduct(props) {
                                 }
                             </div>
                         </li>
-                        <p style={{ textAlign: 'center', marginBottom: '20px' }}>
-                            Gợi ý chọn size phù hợp dựa trên chiều cao và cân nặng của bạn:
+                        <p style={{ marginBottom: '10px' }}>
+                            Gợi ý size: nhập chiều cao, cân nặng (thêm vòng ngực, vòng eo để chính xác hơn)
                         </p>
-                        <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-                            <div className="form-group" style={{ marginRight: '10px' }}>
-                                <label htmlFor="height">Chiều cao (cm):</label>
-                                <input type="number" className="form-control" value={height} onChange={(event) => setHeight(event.target.value)} placeholder='145cm to 180cm' />
-                            </div>
-
-                            <div className="form-group" style={{ marginRight: '10px' }}>
-                                <label htmlFor="weight">Cân nặng (kg):</label>
-                                <input type="number" className="form-control" value={weight} onChange={(event) => setWeight(event.target.value)} placeholder='40kg to 100kg' />
-                            </div>
-
-                            <div className="form-group">
-                                <label htmlFor="recommendedSize">Size phù hợp:</label>
-                                <input type="text" className="form-control" value={recommendedSize} readOnly />
-                            </div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginBottom: '10px' }}>
+                            {[
+                                { name: 'height', label: 'Chiều cao (cm)' },
+                                { name: 'weight', label: 'Cân nặng (kg)' },
+                                { name: 'bust', label: 'Vòng ngực (cm)' },
+                                { name: 'waist', label: 'Vòng eo (cm)' },
+                            ].map(f => (
+                                <div className="form-group" key={f.name} style={{ flex: '1 1 120px', marginBottom: 0 }}>
+                                    <label htmlFor={'body-' + f.name}>{f.label}</label>
+                                    <input id={'body-' + f.name} type="number" min="0" className="form-control" name={f.name} value={body[f.name]} onChange={handleBodyChange} />
+                                </div>
+                            ))}
                         </div>
+                        {suggestion &&
+                            <div style={{ marginBottom: '15px', padding: '10px', border: '1px dashed #e8a0b4', borderRadius: '6px' }}>
+                                <div>
+                                    {suggestion.level === 'none' ? 'Size gần nhất: ' : 'Size gợi ý: '}
+                                    <b>{suggestion.size.sizeData ? suggestion.size.sizeData.value : ''}</b>
+                                    {suggestion.size.id !== activeLinkId &&
+                                        <button type="button" className="btn btn-sm btn-outline-secondary" style={{ marginLeft: '10px' }}
+                                            onClick={() => handleClickBoxSize(suggestion.size)}>Chọn size này</button>}
+                                </div>
+                                <small>{suggestion.note}</small>
+                            </div>
+                        }
                         <li>
                             <a href="#">{quantity} sản phẩm có sẵn</a>
                         </li>

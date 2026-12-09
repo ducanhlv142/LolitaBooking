@@ -33,6 +33,12 @@ const handleLoginService = (data) => {
     return axios.post(`/api/login`, data)
 
 }
+const loginSocialService = (data) => {
+    return axios.post(`/api/login-social`, data)
+}
+const previewOrderService = (data) => {
+    return axios.post(`/api/preview-order`, data)
+}
 const handleSendVerifyEmail = (data) => {
     return axios.post(`/api/send-verify-email`, data)
 }
@@ -427,7 +433,7 @@ const getExchangeRate = () => {
 }
 export {
     getAllUsers, getAllCodeService, createNewUser, DeleteUserService, getDetailUserById, UpdateUserService,
-    createAllCodeService, getDetailAllcodeById, UpdateAllcodeService, DeleteAllcodeService, handleLoginService,
+    loginSocialService, previewOrderService, createAllCodeService, getDetailAllcodeById, UpdateAllcodeService, DeleteAllcodeService, handleLoginService,
     handleSendVerifyEmail, handleVerifyEmail, handleChangePassword, CreateNewProduct, getAllProductUser, getAllProductAdmin,
     handleBanProductService, handleActiveProductService, getDetailProductByIdService, UpdateProductService,
     getAllProductDetailByIdService, getAllProductDetailImageByIdService, CreateNewProductDetailService,
