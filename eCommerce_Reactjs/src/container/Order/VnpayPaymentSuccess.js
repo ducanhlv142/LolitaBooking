@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useHistory, useParams,useLocation  } from 'react-router-dom';
 
 import {
-    paymentOrderVnpaySuccessService,confirmOrderVnpay
+    paymentOrderVnpaySuccessService
 } from '../../services/userService';
 import './OrderHomePage.scss';
 
@@ -17,36 +17,18 @@ function useQuery() {
 function VnpayPaymentSuccess(props) {
     let query = useQuery();
     useEffect(() => {
-        let objectParam = {
-            vnp_Amount:query.get('vnp_Amount'),
-            vnp_BankCode:query.get('vnp_BankCode'),
-            vnp_BankTranNo:query.get('vnp_BankTranNo'),
-            vnp_CardType:query.get('vnp_CardType'),
-            vnp_OrderInfo:query.get('vnp_OrderInfo'),
-            vnp_PayDate:query.get('vnp_PayDate'),
-            vnp_ResponseCode:query.get('vnp_ResponseCode'),
-            vnp_TmnCode:query.get('vnp_TmnCode'),
-            vnp_TransactionNo:query.get('vnp_TransactionNo'),
-            vnp_TransactionStatus:query.get('vnp_TransactionStatus'),
-            vnp_TxnRef:query.get('vnp_TxnRef'),
-            vnp_SecureHash:query.get('vnp_SecureHash')
-        
+        // Gửi nguyên các tham số vnp_* VNPay trả về để server tự kiểm tra chữ ký, kết quả và số tiền
+        let vnpParams = {}
+        query.forEach((value, key) => {
+            if (key.startsWith('vnp_')) vnpParams[key] = value
+        })
+        let orderData = JSON.parse(localStorage.getItem("orderData"))
+        localStorage.removeItem("orderData")
+        if (orderData && orderData.checkoutToken) {
+            createNewOrder({ vnpParams, checkoutToken: orderData.checkoutToken })
+        } else if (vnpParams.vnp_ResponseCode && vnpParams.vnp_ResponseCode !== '00') {
+            toast.error("Giao dịch VNPay không thành công hoặc đã bị huỷ")
         }
-        let confirm = async()=>{
-            let orderData =  JSON.parse(localStorage.getItem("orderData"))
-            localStorage.removeItem("orderData")
-          
-
-               
-                if(orderData){
-                    let res = await confirmOrderVnpay(objectParam)
-                    if(res && res.errCode == 0){
-
-                    createNewOrder(orderData)
-                }
-            }
-        }
-        confirm()
     }, [])
     let createNewOrder = async (data) =>{
         let res = await paymentOrderVnpaySuccessService(data)
@@ -57,7 +39,7 @@ function VnpayPaymentSuccess(props) {
                 window.location.href='/user/order/'+userData.id
             },2000)
         }else{
-            toast.error(res.errMessgae)
+            toast.error(res && res.errMessage ? res.errMessage : 'Thanh toán thất bại')
         }
     }
     return (

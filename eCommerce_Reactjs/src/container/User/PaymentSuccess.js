@@ -24,12 +24,12 @@ function PaymentSuccess(props) {
     useEffect(() => {
         let orderData =  JSON.parse(localStorage.getItem("orderData"))
         localStorage.removeItem("orderData")
-        if(orderData){
-            orderData.paymentId = query.get("paymentId")
-            orderData.token = query.get("token")
-            orderData.PayerID = query.get("PayerID")
-    
-            createNewOrder(orderData)
+        if(orderData && orderData.checkoutToken){
+            createNewOrder({
+                checkoutToken: orderData.checkoutToken,
+                paymentId: query.get("paymentId"),
+                PayerID: query.get("PayerID")
+            })
         }
     }, [])
     let createNewOrder = async (data) =>{
@@ -41,7 +41,7 @@ function PaymentSuccess(props) {
                 window.location.href='/user/order/'+userData.id
             },2000)
         }else{
-            toast.error(res.errMessgae)
+            toast.error(res && res.errMessage ? res.errMessage : 'Thanh toán thất bại')
         }
     }
     return (

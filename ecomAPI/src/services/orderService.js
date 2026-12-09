@@ -1,85 +1,58 @@
 import { v4 as uuidv4 } from 'uuid';
 import db from "../models/index";
 import paypal from 'paypal-rest-sdk'
-const { Op } = require("sequelize");
+import moment from 'moment';
+import checkoutService from './checkoutService';
 var querystring = require('qs');
 var crypto = require("crypto");
-var dateFormat = require('dateformat')
 require('dotenv').config()
-import moment from 'moment';
-import localization from 'moment/locale/vi';
-import { EXCHANGE_RATES } from '../utils/constants'
-moment.updateLocale('vi', localization);
+
+const { ORDER_STATUS, placeOrder, buildCheckout, signCheckoutToken, verifyCheckoutToken, toErrorResponse, CheckoutError } = checkoutService
+const SAFE_USER_ATTRS = { exclude: ['password', 'usertoken', 'image'] }
+const STAFF_ROLES = ['R1', 'R4']
+const USD_RATE = Number(process.env.USD_RATE) || 24300
+
+// Key PayPal lấy từ .env (bản cũ hardcode client_secret trong code)
 paypal.configure({
-    'mode': 'sandbox',
-    'client_id': 'REDACTED_PAYPAL_KEY',
-    'client_secret': 'REDACTED_PAYPAL_KEY'
+    'mode': process.env.PAYPAL_MODE || 'sandbox',
+    'client_id': process.env.PAYPAL_CLIENT_ID || '',
+    'client_secret': process.env.PAYPAL_CLIENT_SECRET || ''
 });
 
-let createNewOrder = (data) => {
-    return new Promise(async (resolve, reject) => {
-        try {
-            if (!data.addressUserId || !data.typeShipId) {
-                resolve({
-                    errCode: 1,
-                    errMessage: 'Missing required parameter !'
-                })
-            } else {
+let pickOrderInput = (data) => ({
+    addressUserId: data.addressUserId,
+    typeShipId: data.typeShipId,
+    voucherId: data.voucherId || null,
+    note: data.note || '',
+})
 
-                let product = await db.OrderProduct.create({
-
-                    addressUserId: data.addressUserId,
-                    isPaymentOnlien: data.isPaymentOnlien,
-                    statusId: 'S3',
-                    typeShipId: data.typeShipId,
-                    voucherId: data.voucherId,
-                    note: data.note
-
-                })
-
-                data.arrDataShopCart = data.arrDataShopCart.map((item, index) => {
-                    item.orderId = product.dataValues.id
-                    return item;
-                })
-
-                await db.OrderDetail.bulkCreate(data.arrDataShopCart)
-                let res = await db.ShopCart.findOne({ where: { userId: data.userId, statusId: 0 } })
-                if (res) {
-                    await db.ShopCart.destroy({
-                        where: { userId: data.userId }
-                    })
-                    for (let i = 0; i < data.arrDataShopCart.length; i++) {
-                        let productDetailSize = await db.ProductDetailSize.findOne({
-                            where: { id: data.arrDataShopCart[i].productId },
-                            raw: false
-                        })
-                        //  productDetailSize.stock = productDetailSize.stock - data.arrDataShopCart[i].quantity
-                        await productDetailSize.save()
-
-                    }
-
-                }
-                if (data.voucherId && data.userId) {
-                    let voucherUses = await db.VoucherUsed.findOne({
-                        where: {
-                            voucherId: data.voucherId,
-                            userId: data.userId
-                        },
-                        raw: false
-                    })
-                    voucherUses.status = 1;
-                    await voucherUses.save()
-                }
-                resolve({
-                    errCode: 0,
-                    errMessage: 'ok'
-                })
-            }
-        } catch (error) {
-            reject(error)
-        }
-    })
+// ===================== Đặt hàng COD =====================
+let createNewOrder = async (userId, data) => {
+    try {
+        let result = await placeOrder(userId, pickOrderInput(data), { isPaymentOnlien: 0 })
+        return { errCode: 0, errMessage: 'ok', orderId: result.orderId, total: result.total }
+    } catch (error) {
+        return toErrorResponse(error)
+    }
 }
+
+// Xem trước đơn: tổng tiền do server tính, frontend chỉ hiển thị
+let previewOrder = async (userId, data) => {
+    try {
+        let checkout = await buildCheckout(userId, pickOrderInput(data))
+        return {
+            errCode: 0,
+            data: {
+                subtotal: checkout.subtotal, discount: checkout.discount,
+                shipFee: checkout.shipFee, total: checkout.total, items: checkout.items
+            }
+        }
+    } catch (error) {
+        return toErrorResponse(error)
+    }
+}
+
+// ===================== Xem đơn =====================
 let getAllOrders = (data) => {
     return new Promise(async (resolve, reject) => {
         try {
@@ -103,13 +76,14 @@ let getAllOrders = (data) => {
             let res = await db.OrderProduct.findAndCountAll(objectFilter)
             for (let i = 0; i < res.rows.length; i++) {
                 let addressUser = await db.AddressUser.findOne({ where: { id: res.rows[i].addressUserId } })
-                let shipper = await db.User.findOne({ where: { id: res.rows[i].shipperId } })
+                let shipper = res.rows[i].shipperId ? await db.User.findOne({ where: { id: res.rows[i].shipperId }, attributes: SAFE_USER_ATTRS }) : null
 
                 if (addressUser) {
                     let user = await db.User.findOne({
                         where: {
                             id: addressUser.userId
-                        }
+                        },
+                        attributes: SAFE_USER_ATTRS
                     })
 
                     res.rows[i].userData = user
@@ -153,9 +127,11 @@ let getDetailOrderById = (id) => {
                 if (order.image) {
                     order.image = new Buffer(order.image, 'base64').toString('binary')
                 }
-                order.voucherData.typeVoucherOfVoucherData = await db.TypeVoucher.findOne({
-                    where: { id: order.voucherData.typeVoucherId }
-                })
+                if (order.voucherData && order.voucherData.typeVoucherId) {
+                    order.voucherData.typeVoucherOfVoucherData = await db.TypeVoucher.findOne({
+                        where: { id: order.voucherData.typeVoucherId }
+                    })
+                }
                 let orderDetail = await db.OrderDetail.findAll({
                     where: { orderId: id }
                 })
@@ -208,44 +184,6 @@ let getDetailOrderById = (id) => {
         }
     })
 }
-let updateStatusOrder = (data) => {
-    return new Promise(async (resolve, reject) => {
-        try {
-            if (!data.id || !data.statusId) {
-                resolve({
-                    errCode: 1,
-                    errMessage: 'Missing required parameter !'
-                })
-            } else {
-                let order = await db.OrderProduct.findOne({
-                    where: { id: data.id },
-                    raw: false
-                })
-                order.statusId = data.statusId
-                await order.save()
-                // cong lai stock khi huy don
-                if (data.statusId == 'S7' && data.dataOrder.orderDetail && data.dataOrder.orderDetail.length > 0) {
-                    for (let i = 0; i < data.dataOrder.orderDetail.length; i++) {
-                        let productDetailSize = await db.ProductDetailSize.findOne({
-                            where: { id: data.dataOrder.orderDetail[i].productDetailSize.id },
-                            raw: false
-                        })
-                        productDetailSize.stock = productDetailSize.stock + data.dataOrder.orderDetail[i].quantity
-                        await productDetailSize.save()
-                    }
-                }
-
-
-                resolve({
-                    errCode: 0,
-                    errMessage: 'ok'
-                })
-            }
-        } catch (error) {
-            reject(error)
-        }
-    })
-}
 let getAllOrdersByUser = (userId) => {
     return new Promise(async (resolve, reject) => {
         try {
@@ -271,9 +209,11 @@ let getAllOrdersByUser = (userId) => {
                         nest: true
                     })
                     for (let j = 0; j < addressUser[i].order.length; j++) {
-                        addressUser[i].order[j].voucherData.typeVoucherOfVoucherData = await db.TypeVoucher.findOne({
-                            where: { id: addressUser[i].order[j].voucherData.typeVoucherId }
-                        })
+                        if (addressUser[i].order[j].voucherData && addressUser[i].order[j].voucherData.typeVoucherId) {
+                            addressUser[i].order[j].voucherData.typeVoucherOfVoucherData = await db.TypeVoucher.findOne({
+                                where: { id: addressUser[i].order[j].voucherData.typeVoucherId }
+                            })
+                        }
                         let orderDetail = await db.OrderDetail.findAll({
                             where: { orderId: addressUser[i].order[j].id }
                         })
@@ -321,441 +261,192 @@ let getAllOrdersByUser = (userId) => {
         }
     })
 }
-let getAllOrdersByShipper = (data) => {
-    return new Promise(async (resolve, reject) => {
-        try {
-            console.log(data.shipperId)
-            let objectFilter = {
-                include: [
-                    { model: db.TypeShip, as: 'typeShipData' },
-                    { model: db.Voucher, as: 'voucherData' },
-                    { model: db.Allcode, as: 'statusOrderData' },
 
-                ],
-                order: [['createdAt', 'DESC']],
-                raw: true,
-                nest: true,
-                where: { shipperId: data.shipperId }
-            }
-
-            if (data.status && data.status == 'working') objectFilter.where = { ...objectFilter.where, statusId: 'S5' }
-            if (data.status && data.status == 'done') objectFilter.where = { ...objectFilter.where, statusId: 'S6' }
-
-            let res = await db.OrderProduct.findAll(objectFilter)
-
-            for (let i = 0; i < res.length; i++) {
-                let addressUser = await db.AddressUser.findOne({ where: { id: res[i].addressUserId } })
-                if (addressUser) {
-                    let user = await db.User.findOne({ where: { id: addressUser.userId } })
-                    res[i].userData = user
-                    res[i].addressUser = addressUser
-                }
-
-            }
-
-            resolve({
-                errCode: 0,
-                data: res,
-
-            })
-
-
-            resolve({
-                errCode: 0,
-                data: addressUser
-
-            })
-
-
-        } catch (error) {
-            reject(error)
-        }
-    })
+// ===================== Đổi trạng thái đơn =====================
+// Luồng hợp lệ. Đơn đã giao (S6) hoặc đã huỷ (S7) là trạng thái cuối, không đổi nữa.
+const STAFF_TRANSITIONS = {
+    S3: ['S4', 'S7'],
+    S4: ['S5', 'S7'],
+    S5: ['S6', 'S7'],
 }
-let paymentOrder = (data) => {
-    return new Promise(async (resolve, reject) => {
-        try {
-            let listItem = []
-            let totalPriceProduct = 0
-            for (let i = 0; i < data.result.length; i++) {
-                data.result[i].productDetailSize = await db.ProductDetailSize.findOne({
-                    where: { id: data.result[i].productId },
-                    include: [
-                        { model: db.Allcode, as: 'sizeData' },
-                    ],
-                    raw: true,
-                    nest: true
-                })
-                data.result[i].productDetail = await db.ProductDetail.findOne({
-                    where: { id: data.result[i].productDetailSize.productdetailId }
-                })
-                data.result[i].product = await db.Product.findOne({
-                    where: { id: data.result[i].productDetail.productId }
-                })
-                data.result[i].realPrice = parseFloat((data.result[i].realPrice / EXCHANGE_RATES.USD).toFixed(2))
+const USER_TRANSITIONS = {
+    S3: ['S7'], // khách chỉ được huỷ khi đơn còn "Chờ xác nhận"
+}
+let updateStatusOrder = async (actor, data) => {
+    if (!data.id || !data.statusId) {
+        return { errCode: 1, errMessage: 'Missing required parameter !' }
+    }
+    let order = await db.OrderProduct.findOne({ where: { id: data.id }, raw: false })
+    if (!order) return { errCode: 2, errMessage: 'Không tìm thấy đơn hàng' }
 
-                console.log(data.result[i].realPrice)
-                console.log(data.total)
-                listItem.push({
-                    "name": data.result[i].product.name + " | " + data.result[i].productDetail.nameDetail + " | " + data.result[i].productDetailSize.sizeData.value,
-                    "sku": data.result[i].productId + "",
-                    "price": data.result[i].realPrice + "",
-                    "currency": "USD",
-                    "quantity": data.result[i].quantity
-                })
-                totalPriceProduct += data.result[i].realPrice * data.result[i].quantity
-                console.log(data.total - totalPriceProduct)
-            }
-            listItem.push({
-                "name": "Phi ship + Voucher",
-                "sku": "1",
-                "price": parseFloat(data.total - totalPriceProduct).toFixed(2) + "",
-                "currency": "USD",
-                "quantity": 1
-            })
+    let isStaff = STAFF_ROLES.includes(actor.roleId)
+    if (!isStaff) {
+        let address = await db.AddressUser.findOne({ where: { id: order.addressUserId }, raw: true })
+        if (!address || String(address.userId) !== String(actor.id)) {
+            return { errCode: 403, errMessage: 'Bạn không có quyền với đơn hàng này' }
+        }
+    }
+    let allowed = (isStaff ? STAFF_TRANSITIONS : USER_TRANSITIONS)[order.statusId] || []
+    if (!allowed.includes(data.statusId)) {
+        return { errCode: 3, errMessage: 'Không thể chuyển đơn sang trạng thái này' }
+    }
+    // Tồn kho được tính động (nhập - đơn chưa huỷ) nên đổi sang S7 là tự trả hàng về kho, không cần cộng tay.
+    order.statusId = data.statusId
+    await order.save()
+    return { errCode: 0, errMessage: 'ok' }
+}
+
+let isOrderOwner = async (orderId, userId) => {
+    let order = await db.OrderProduct.findOne({ where: { id: orderId }, raw: true })
+    if (!order) return false
+    let address = await db.AddressUser.findOne({ where: { id: order.addressUserId }, raw: true })
+    return !!address && String(address.userId) === String(userId)
+}
+let isOrderShipper = async (orderId, shipperId) => {
+    let order = await db.OrderProduct.findOne({ where: { id: orderId }, raw: true })
+    return !!order && String(order.shipperId) === String(shipperId)
+}
 
 
-            var create_payment_json = {
-                "intent": "sale",
-                "payer": {
-                    "payment_method": "paypal"
+// ===================== Shipper =====================
+let getAllOrdersByShipper = async (shipperId, data) => {
+    let where = { shipperId: shipperId }
+    if (data.status === 'working') where.statusId = ORDER_STATUS.SHIPPING
+    if (data.status === 'done') where.statusId = ORDER_STATUS.DELIVERED
+    let res = await db.OrderProduct.findAll({
+        include: [
+            { model: db.TypeShip, as: 'typeShipData' },
+            { model: db.Voucher, as: 'voucherData' },
+            { model: db.Allcode, as: 'statusOrderData' },
+        ],
+        order: [['createdAt', 'DESC']],
+        raw: true,
+        nest: true,
+        where
+    })
+    for (let i = 0; i < res.length; i++) {
+        let addressUser = await db.AddressUser.findOne({ where: { id: res[i].addressUserId } })
+        if (addressUser) {
+            res[i].userData = await db.User.findOne({ where: { id: addressUser.userId }, attributes: SAFE_USER_ATTRS })
+            res[i].addressUser = addressUser
+        }
+    }
+    return { errCode: 0, data: res }
+}
+
+// Shipper nhận đơn (S4 -> S5) hoặc báo đã giao (S5 -> S6). shipperId lấy từ token, không lấy từ client.
+let confirmOrder = async (shipperId, data) => {
+    if (!data.orderId || !data.statusId) {
+        return { errCode: 1, errMessage: 'Missing required parameter !' }
+    }
+    let order = await db.OrderProduct.findOne({ where: { id: data.orderId }, raw: false })
+    if (!order) return { errCode: 2, errMessage: 'Không tìm thấy đơn hàng' }
+    let ok =
+        (order.statusId === ORDER_STATUS.WAIT_PICKUP && data.statusId === ORDER_STATUS.SHIPPING && !order.shipperId) ||
+        (order.statusId === ORDER_STATUS.SHIPPING && data.statusId === ORDER_STATUS.DELIVERED && String(order.shipperId) === String(shipperId))
+    if (!ok) return { errCode: 3, errMessage: 'Không thể cập nhật đơn này' }
+    order.shipperId = shipperId
+    order.statusId = data.statusId
+    await order.save()
+    return { errCode: 0, errMessage: 'ok' }
+}
+
+let updateImageOrder = async (data) => {
+    if (!data.id || !data.image) {
+        return { errCode: 1, errMessage: 'Missing required parameter !' }
+    }
+    let order = await db.OrderProduct.findOne({ where: { id: data.id }, raw: false })
+    if (!order) return { errCode: 2, errMessage: 'Không tìm thấy đơn hàng' }
+    order.image = data.image
+    await order.save()
+    return { errCode: 0, errMessage: 'ok' }
+}
+
+
+// ===================== PayPal =====================
+let toUSD = (vnd) => Math.round((vnd / USD_RATE) * 100) / 100
+
+let paymentOrder = async (userId, data) => {
+    try {
+        let input = pickOrderInput(data)
+        let checkout = await buildCheckout(userId, input)
+        let totalUSD = toUSD(checkout.total).toFixed(2)
+        let returnBase = (process.env.URL_REACT || 'http://localhost:5000').split(',')[0].trim()
+        let create_payment_json = {
+            intent: "sale",
+            payer: { payment_method: "paypal" },
+            redirect_urls: {
+                return_url: `${returnBase}/payment/success`,
+                cancel_url: `${returnBase}/payment/cancel`
+            },
+            transactions: [{
+                item_list: {
+                    items: [{ name: "Don hang LolitaBooking", sku: "order", price: totalUSD, currency: "USD", quantity: 1 }]
                 },
-                "redirect_urls": {
-                    "return_url": `http://localhost:5000/payment/success`,
-                    "cancel_url": "http://localhost:5000/payment/cancel"
-                },
-                "transactions": [{
-                    "item_list": {
-                        "items": listItem
-                    },
-                    "amount": {
-                        "currency": "USD",
-                        "total": data.total
-                    },
-                    "description": "This is the payment description."
-                }]
-            };
-
-            paypal.payment.create(create_payment_json, function (error, payment) {
-                if (error) {
-                    resolve({
-                        errCode: -1,
-                        errMessage: error,
-
-                    })
-
-
-                } else {
-
-                    resolve({
-                        errCode: 0,
-                        errMessage: 'ok',
-                        link: payment.links[1].href
-                    })
-
-                }
-            });
-
-
-        } catch (error) {
-            reject(error)
-        }
-    })
-}
-let paymentOrderSuccess = (data) => {
-    return new Promise(async (resolve, reject) => {
-        try {
-            if (!data.PayerID || !data.paymentId || !data.token) {
-                resolve({
-                    errCode: 1,
-                    errMessage: 'Missing required parameter !'
-                })
-            } else {
-                var execute_payment_json = {
-                    "payer_id": data.PayerID,
-                    "transactions": [{
-                        "amount": {
-                            "currency": "USD",
-                            "total": data.total
-                        }
-                    }]
-                };
-
-                var paymentId = data.paymentId;
-
-                paypal.payment.execute(paymentId, execute_payment_json, async function (error, payment) {
-                    if (error) {
-                        resolve({
-                            errCode: 0,
-                            errMessage: error
-                        })
-                    } else {
-
-
-                        let product = await db.OrderProduct.create({
-
-                            addressUserId: data.addressUserId,
-                            isPaymentOnlien: data.isPaymentOnlien,
-                            statusId: 'S3',
-                            typeShipId: data.typeShipId,
-                            voucherId: data.voucherId,
-                            note: data.note
-
-                        })
-
-                        data.arrDataShopCart = data.arrDataShopCart.map((item, index) => {
-                            item.orderId = product.dataValues.id
-                            return item;
-                        })
-
-                        await db.OrderDetail.bulkCreate(data.arrDataShopCart)
-                        let res = await db.ShopCart.findOne({ where: { userId: data.userId, statusId: 0 } })
-                        if (res) {
-                            await db.ShopCart.destroy({
-                                where: { userId: data.userId }
-                            })
-                            for (let i = 0; i < data.arrDataShopCart.length; i++) {
-                                let productDetailSize = await db.ProductDetailSize.findOne({
-                                    where: { id: data.arrDataShopCart[i].productId },
-                                    raw: false
-                                })
-                                productDetailSize.stock = productDetailSize.stock - data.arrDataShopCart[i].quantity
-                                await productDetailSize.save()
-
-                            }
-
-                        }
-                        if (data.voucherId && data.userId) {
-                            let voucherUses = await db.VoucherUsed.findOne({
-                                where: {
-                                    voucherId: data.voucherId,
-                                    userId: data.userId
-                                },
-                                raw: false
-                            })
-                            voucherUses.status = 1;
-                            await voucherUses.save()
-                        }
-                        resolve({
-                            errCode: 0,
-                            errMessage: 'ok'
-                        })
-
-                    }
-                });
-
-
-
-
-
-
-
-
-            }
-        } catch (error) {
-            reject(error)
-        }
-    })
-}
-let paymentOrderVnpaySuccess = (data) => {
-    return new Promise(async (resolve, reject) => {
-        try {
-            let product = await db.OrderProduct.create({
-
-                addressUserId: data.addressUserId,
-                isPaymentOnlien: data.isPaymentOnlien,
-                statusId: 'S3',
-                typeShipId: data.typeShipId,
-                voucherId: data.voucherId,
-                note: data.note
-
+                amount: { currency: "USD", total: totalUSD },
+                description: "LolitaBooking order"
+            }]
+        };
+        let payment = await new Promise((resolve, reject) => {
+            paypal.payment.create(create_payment_json, (error, p) => error ? reject(error) : resolve(p))
+        })
+        let approval = (payment.links || []).find(l => l.rel === 'approval_url')
+        return {
+            errCode: 0,
+            errMessage: 'ok',
+            link: approval ? approval.href : null,
+            checkoutToken: signCheckoutToken({
+                method: 'paypal', userId, input, paymentId: payment.id,
+                totalVND: checkout.total, totalUSD
             })
-
-            data.arrDataShopCart = data.arrDataShopCart.map((item, index) => {
-                item.orderId = product.dataValues.id
-                return item;
-            })
-
-            await db.OrderDetail.bulkCreate(data.arrDataShopCart)
-            let res = await db.ShopCart.findOne({ where: { userId: data.userId, statusId: 0 } })
-            if (res) {
-                await db.ShopCart.destroy({
-                    where: { userId: data.userId }
-                })
-                for (let i = 0; i < data.arrDataShopCart.length; i++) {
-                    let productDetailSize = await db.ProductDetailSize.findOne({
-                        where: { id: data.arrDataShopCart[i].productId },
-                        raw: false
-                    })
-                    productDetailSize.stock = productDetailSize.stock - data.arrDataShopCart[i].quantity
-                    await productDetailSize.save()
-
-                }
-
-            }
-            if (data.voucherId && data.userId) {
-                let voucherUses = await db.VoucherUsed.findOne({
-                    where: {
-                        voucherId: data.voucherId,
-                        userId: data.userId
-                    },
-                    raw: false
-                })
-                voucherUses.status = 1;
-                await voucherUses.save()
-            }
-            resolve({
-                errCode: 0,
-                errMessage: 'ok'
-            })
-        } catch (error) {
-            reject(error)
         }
-    })
+    } catch (error) {
+        if (error instanceof CheckoutError) return toErrorResponse(error)
+        console.log('paypal create error', error && error.response ? error.response : error)
+        return { errCode: -1, errMessage: 'Không tạo được thanh toán PayPal' }
+    }
 }
-let confirmOrder = (data) => {
-    return new Promise(async (resolve, reject) => {
-        try {
-            if (!data.shipperId || !data.orderId || !data.statusId) {
-                resolve({
-                    errCode: 1,
-                    errMessage: 'Missing required parameter !'
-                })
-            } else {
-                let orderProduct = await db.OrderProduct.findOne({ where: { id: data.orderId }, raw: false })
-                orderProduct.shipperId = data.shipperId
-                orderProduct.statusId = data.statusId
-                await orderProduct.save()
 
-                resolve({
-                    errCode: 0,
-                    errMessage: 'ok'
-                })
-
-            }
-
-
-        } catch (error) {
-            reject(error)
+let paymentOrderSuccess = async (userId, data) => {
+    try {
+        if (!data.checkoutToken || !data.paymentId || !data.PayerID) {
+            return { errCode: 1, errMessage: 'Missing required parameter !' }
         }
-    })
-}
-let paymentOrderVnpay = (req) => {
-    return new Promise(async (resolve, reject) => {
-        try {
-            var ipAddr = req.headers['x-forwarded-for'] ||
-                req.connection.remoteAddress ||
-                req.socket.remoteAddress ||
-                req.connection.socket.remoteAddress;
-
-
-
-            var tmnCode = process.env.VNP_TMNCODE;
-            var secretKey = process.env.VNP_HASHSECRET
-            var vnpUrl = process.env.VNP_URL
-            var returnUrl = process.env.VNP_RETURNURL
-
-
-
-
-            var createDate = process.env.DATE_VNPAYMENT;
-            var orderId = uuidv4();
-
-            console.log("createDate", createDate)
-            console.log("orderId", orderId)
-            var amount = req.body.amount;
-            var bankCode = req.body.bankCode;
-
-            var orderInfo = req.body.orderDescription;
-            var orderType = req.body.orderType;
-            var locale = req.body.language;
-            if (locale === null || locale === '') {
-                locale = 'vn';
-            }
-            var currCode = 'VND';
-            var vnp_Params = {};
-            vnp_Params['vnp_Version'] = '2.1.0';
-            vnp_Params['vnp_Command'] = 'pay';
-            vnp_Params['vnp_TmnCode'] = tmnCode;
-            // vnp_Params['vnp_Merchant'] = ''
-            vnp_Params['vnp_Locale'] = locale;
-            vnp_Params['vnp_CurrCode'] = currCode;
-            vnp_Params['vnp_TxnRef'] = orderId;
-            vnp_Params['vnp_OrderInfo'] = orderInfo;
-            vnp_Params['vnp_OrderType'] = orderType;
-            vnp_Params['vnp_Amount'] = amount * 100;
-            vnp_Params['vnp_ReturnUrl'] = returnUrl;
-            vnp_Params['vnp_IpAddr'] = ipAddr;
-            vnp_Params['vnp_CreateDate'] = createDate;
-            if (bankCode !== null && bankCode !== '') {
-                vnp_Params['vnp_BankCode'] = bankCode;
-            }
-
-            vnp_Params = sortObject(vnp_Params);
-
-
-            var signData = querystring.stringify(vnp_Params, { encode: false });
-
-            var hmac = crypto.createHmac("sha512", secretKey);
-            var signed = hmac.update(new Buffer(signData, 'utf-8')).digest("hex");
-            vnp_Params['vnp_SecureHash'] = signed;
-
-            vnpUrl += '?' + querystring.stringify(vnp_Params, { encode: false });
-            console.log(vnpUrl)
-            resolve({
-                errCode: 200,
-                link: vnpUrl
-            })
-        } catch (error) {
-            reject(error)
+        let session = verifyCheckoutToken(data.checkoutToken, userId)
+        if (session.method !== 'paypal' || session.paymentId !== data.paymentId) {
+            return { errCode: 9, errMessage: 'Phiên thanh toán không hợp lệ' }
         }
-    })
-}
-let confirmOrderVnpay = (data) => {
-    return new Promise(async (resolve, reject) => {
-        try {
-            var vnp_Params = data;
+        let existed = await db.OrderProduct.findOne({ where: { paymentRef: data.paymentId }, raw: true })
+        if (existed) return { errCode: 7, errMessage: 'Giao dịch này đã được dùng để tạo đơn' }
 
-            var secureHash = vnp_Params['vnp_SecureHash'];
-
-            delete vnp_Params['vnp_SecureHash'];
-            delete vnp_Params['vnp_SecureHashType'];
-
-            vnp_Params = sortObject(vnp_Params);
-
-
-            var tmnCode = process.env.VNP_TMNCODE;
-            var secretKey = process.env.VNP_HASHSECRET
-
-
-            var signData = querystring.stringify(vnp_Params, { encode: false });
-
-            var hmac = crypto.createHmac("sha512", secretKey);
-            var signed = hmac.update(new Buffer(signData, 'utf-8')).digest("hex");
-
-            if (secureHash === signed) {
-                resolve({
-                    errCode: 0,
-                    errMessage: 'Success'
-                })
-            } else {
-                resolve({
-                    errCode: 1,
-                    errMessage: 'failed'
-                })
-            }
-
-        } catch (error) {
-            reject(error)
+        let payment = await new Promise((resolve, reject) => {
+            paypal.payment.execute(data.paymentId, {
+                payer_id: data.PayerID,
+                transactions: [{ amount: { currency: "USD", total: session.totalUSD } }]
+            }, (error, p) => error ? reject(error) : resolve(p))
+        })
+        if (!payment || payment.state !== 'approved') {
+            return { errCode: 10, errMessage: 'Thanh toán PayPal chưa thành công' }
         }
-    })
+        let result = await placeOrder(userId, session.input, {
+            isPaymentOnlien: 1, paymentRef: data.paymentId, expectedTotal: session.totalVND
+        })
+        return { errCode: 0, errMessage: 'ok', orderId: result.orderId }
+    } catch (error) {
+        if (error instanceof CheckoutError || (error && error.name === 'SequelizeUniqueConstraintError')) return toErrorResponse(error)
+        console.log('paypal execute error', error && error.response ? error.response : error)
+        return { errCode: -1, errMessage: 'Không xác nhận được thanh toán PayPal' }
+    }
 }
+
+
+// ===================== VNPay =====================
 function sortObject(obj) {
     var sorted = {};
     var str = [];
     var key;
     for (key in obj) {
-        if (obj.hasOwnProperty(key)) {
+        if (Object.prototype.hasOwnProperty.call(obj, key)) {
             str.push(encodeURIComponent(key));
         }
     }
@@ -765,36 +456,116 @@ function sortObject(obj) {
     }
     return sorted;
 }
-let updateImageOrder = (data) => {
-    return new Promise(async (resolve, reject) => {
-        try {
-            if (!data.id || !data.image) {
-                resolve({
-                    errCode: 1,
-                    errMessage: 'Missing required parameter !'
-                })
-            } else {
-                let order = await db.OrderProduct.findOne({
-                    where: { id: data.id },
-                    raw: false
-                })
-                order.image = data.image
-                await order.save()
-
-
-
-                resolve({
-                    errCode: 0,
-                    errMessage: 'ok'
-                })
-            }
-        } catch (error) {
-            reject(error)
-        }
-    })
+let signVnpParams = (params) => {
+    let signData = querystring.stringify(params, { encode: false });
+    return crypto.createHmac("sha512", process.env.VNP_HASHSECRET || '').update(Buffer.from(signData, 'utf-8')).digest("hex");
 }
+let vnpNow = () => moment().utcOffset(7 * 60)
+
+let paymentOrderVnpay = async (req) => {
+    try {
+        let userId = req.user.id
+        let input = pickOrderInput(req.body)
+        // Số tiền do server tính, bỏ qua req.body.amount
+        let checkout = await buildCheckout(userId, input)
+        let amount = Math.round(checkout.total)
+
+        var ipAddr = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
+            req.socket.remoteAddress || '127.0.0.1';
+        var txnRef = uuidv4().replace(/-/g, '');
+        var locale = req.body.language === 'en' ? 'en' : 'vn';
+        var bankCode = req.body.bankCode;
+        var orderInfo = String(req.body.orderDescription || `Thanh toan don hang ${txnRef}`)
+            .normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
+            .replace(/[^a-zA-Z0-9 ]/g, ' ').slice(0, 255);
+
+        var vnp_Params = {};
+        vnp_Params['vnp_Version'] = '2.1.0';
+        vnp_Params['vnp_Command'] = 'pay';
+        vnp_Params['vnp_TmnCode'] = process.env.VNP_TMNCODE;
+        vnp_Params['vnp_Locale'] = locale;
+        vnp_Params['vnp_CurrCode'] = 'VND';
+        vnp_Params['vnp_TxnRef'] = txnRef;
+        vnp_Params['vnp_OrderInfo'] = orderInfo;
+        vnp_Params['vnp_OrderType'] = req.body.orderType || 'billpayment';
+        vnp_Params['vnp_Amount'] = amount * 100;
+        vnp_Params['vnp_ReturnUrl'] = process.env.VNP_RETURNURL;
+        vnp_Params['vnp_IpAddr'] = ipAddr;
+        // Bản cũ lấy CreateDate cố định từ .env nên link sẽ bị VNPay báo hết hạn
+        vnp_Params['vnp_CreateDate'] = vnpNow().format('YYYYMMDDHHmmss');
+        vnp_Params['vnp_ExpireDate'] = vnpNow().add(15, 'minutes').format('YYYYMMDDHHmmss');
+        if (bankCode) vnp_Params['vnp_BankCode'] = bankCode;
+
+        vnp_Params = sortObject(vnp_Params);
+        vnp_Params['vnp_SecureHash'] = signVnpParams(vnp_Params);
+        let link = process.env.VNP_URL + '?' + querystring.stringify(vnp_Params, { encode: false });
+
+        return {
+            errCode: 200,
+            link,
+            amount,
+            checkoutToken: signCheckoutToken({ method: 'vnpay', userId, input, txnRef, totalVND: amount })
+        }
+    } catch (error) {
+        return toErrorResponse(error)
+    }
+}
+
+// Chỉ kiểm tra chữ ký + kết quả. Dùng chung cho return URL.
+let verifyVnpayReturn = (query) => {
+    let vnp_Params = {}
+    Object.keys(query || {}).forEach(k => {
+        if (k.startsWith('vnp_')) vnp_Params[k] = query[k]
+    })
+    let secureHash = vnp_Params['vnp_SecureHash'];
+    delete vnp_Params['vnp_SecureHash'];
+    delete vnp_Params['vnp_SecureHashType'];
+    if (!secureHash) return { ok: false, errCode: 1, errMessage: 'Thiếu chữ ký VNPay' }
+    let signed = signVnpParams(sortObject(vnp_Params))
+    let a = Buffer.from(String(secureHash).toLowerCase())
+    let b = Buffer.from(signed)
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+        return { ok: false, errCode: 97, errMessage: 'Sai chữ ký VNPay' }
+    }
+    if (vnp_Params['vnp_TmnCode'] !== process.env.VNP_TMNCODE) {
+        return { ok: false, errCode: 1, errMessage: 'Sai mã merchant' }
+    }
+    // Bản cũ chỉ check chữ ký nên giao dịch bị huỷ (ResponseCode 24...) vẫn tạo đơn
+    if (vnp_Params['vnp_ResponseCode'] !== '00' || (vnp_Params['vnp_TransactionStatus'] && vnp_Params['vnp_TransactionStatus'] !== '00')) {
+        return { ok: false, errCode: 24, errMessage: 'Giao dịch VNPay không thành công hoặc đã bị huỷ' }
+    }
+    return { ok: true, txnRef: vnp_Params['vnp_TxnRef'], amount: Number(vnp_Params['vnp_Amount']) / 100 }
+}
+
+let confirmOrderVnpay = async (data) => {
+    let r = verifyVnpayReturn(data)
+    return r.ok ? { errCode: 0, errMessage: 'Success' } : { errCode: r.errCode, errMessage: r.errMessage }
+}
+
+// Frontend gửi: toàn bộ tham số vnp_* nhận được ở return URL + checkoutToken.
+let paymentOrderVnpaySuccess = async (userId, data) => {
+    try {
+        let r = verifyVnpayReturn(data.vnpParams || {})
+        if (!r.ok) return { errCode: r.errCode, errMessage: r.errMessage }
+        let session = verifyCheckoutToken(data.checkoutToken, userId)
+        if (session.method !== 'vnpay' || session.txnRef !== r.txnRef) {
+            return { errCode: 9, errMessage: 'Phiên thanh toán không khớp giao dịch' }
+        }
+        if (Math.round(r.amount) !== Math.round(session.totalVND)) {
+            return { errCode: 8, errMessage: 'Số tiền thanh toán không khớp' }
+        }
+        let result = await placeOrder(userId, session.input, {
+            isPaymentOnlien: 1, paymentRef: r.txnRef, expectedTotal: r.amount
+        })
+        return { errCode: 0, errMessage: 'ok', orderId: result.orderId }
+    } catch (error) {
+        return toErrorResponse(error)
+    }
+}
+
 module.exports = {
     createNewOrder: createNewOrder,
+    previewOrder: previewOrder,
     getAllOrders: getAllOrders,
     getDetailOrderById: getDetailOrderById,
     updateStatusOrder: updateStatusOrder,
@@ -806,5 +577,7 @@ module.exports = {
     paymentOrderVnpay: paymentOrderVnpay,
     confirmOrderVnpay: confirmOrderVnpay,
     paymentOrderVnpaySuccess: paymentOrderVnpaySuccess,
-    updateImageOrder: updateImageOrder
+    updateImageOrder: updateImageOrder,
+    isOrderOwner: isOrderOwner,
+    isOrderShipper: isOrderShipper,
 }

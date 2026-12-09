@@ -50,7 +50,7 @@ let editAddressUser = async (req, res) => {
 }
 let getDetailAddressUserById = async (req, res) => {
     try {
-        let data = await addressUserService.getDetailAddressUserById(req.query.id);
+        let data = await addressUserService.getDetailAddressUserById(req.query.id, req.query.userId);
         return res.status(200).json(data);
     } catch (error) {
         console.log(error)

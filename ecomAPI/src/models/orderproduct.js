@@ -24,7 +24,9 @@ module.exports = (sequelize, DataTypes) => {
         note: DataTypes.STRING,
         isPaymentOnlien: DataTypes.INTEGER,
         shipperId: DataTypes.INTEGER,
-        image: DataTypes.BLOB('long')
+        image: DataTypes.BLOB('long'),
+        // Mã giao dịch cổng thanh toán (VNPay TxnRef / PayPal paymentId). UNIQUE để chống tạo đơn 2 lần từ 1 giao dịch
+        paymentRef: DataTypes.STRING
     }, {
         sequelize,
         modelName: 'OrderProduct',
