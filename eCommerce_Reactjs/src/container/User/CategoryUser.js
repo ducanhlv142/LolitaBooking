@@ -25,6 +25,7 @@ function CategoryUser(props) {
                     </ul>
                 </li>
                 <li><img width="20px" height="20px" style={{ marginLeft: "-3px" }} src={orderLogo}></img> <Link to={`/user/order/${props.id}`}>Đơn mua</Link></li>
+                <li><img width="20px" height="20px" style={{ marginLeft: "-3px" }} src={orderLogo}></img> <Link to={`/user/rental/${props.id}`}>Đơn thuê</Link></li>
                 <li><img width="20px" height="20px" style={{ marginLeft: "-3px" }} src={storeVoucherLogo}></img> <Link to={`/user/store-voucher/${props.id}`}>Kho voucher</Link></li>
             </ul>
         </div>

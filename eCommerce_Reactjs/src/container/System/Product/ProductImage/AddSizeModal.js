@@ -29,7 +29,7 @@ const FIT_ROWS = [
 const AddSizeModal = (props) => {
     const { data: dataSize } = useFetchAllcode('SIZE')
     const [inputValues, setInputValues] = useState({
-        sizeId: '', width: '', height: '', isActionUpdate: false, id: '', weight: '',
+        sizeId: '', width: '', height: '', isActionUpdate: false, id: '', weight: '', rentQuantity: '',
         // số đo người mặc vừa size này (dùng cho gợi ý size)
         bustMin: '', bustMax: '', waistMin: '', waistMax: '', fitHeightMin: '', fitHeightMax: '', fitWeightMin: '', fitWeightMax: ''
     });
@@ -52,6 +52,7 @@ const AddSizeModal = (props) => {
                     setInputValues({
                         ...inputValues, ["isActionUpdate"]: true, ["sizeId"]: res.data.sizeId, ["width"]: res.data.width,
                         ["height"]: res.data.height,  ["weight"]: res.data.weight,
+                        ["rentQuantity"]: res.data.rentQuantity === null || res.data.rentQuantity === undefined ? '' : res.data.rentQuantity,
                         ...FIT_FIELDS.reduce((o, f) => ({ ...o, [f]: res.data[f] === null || res.data[f] === undefined ? '' : res.data[f] }), {})
                     })
 
@@ -69,13 +70,13 @@ const AddSizeModal = (props) => {
             isActionUpdate: inputValues.isActionUpdate,
             id: props.productSizeId,
             weight: inputValues.weight,
-            fit: FIT_FIELDS.reduce((o, f) => ({ ...o, [f]: inputValues[f] }), {})
+            fit: { ...FIT_FIELDS.reduce((o, f) => ({ ...o, [f]: inputValues[f] }), {}), rentQuantity: inputValues.rentQuantity }
         })
-        setInputValues({ ...inputValues, ["sizeId"]: '',  ["width"]: '', ["height"]: '', ["weight"]: '', ["isActionUpdate"]: false, ...FIT_FIELDS.reduce((o, f) => ({ ...o, [f]: '' }), {}) })
+        setInputValues({ ...inputValues, ["sizeId"]: '',  ["width"]: '', ["height"]: '', ["weight"]: '', ["rentQuantity"]: '', ["isActionUpdate"]: false, ...FIT_FIELDS.reduce((o, f) => ({ ...o, [f]: '' }), {}) })
     }
     let handleCloseModal = () => {
         props.closeModal()
-        setInputValues({ ...inputValues, ["sizeId"]: '', ["width"]: '', ["height"]: '', ["weight"]: '', ["isActionUpdate"]: false, ...FIT_FIELDS.reduce((o, f) => ({ ...o, [f]: '' }), {}) })
+        setInputValues({ ...inputValues, ["sizeId"]: '', ["width"]: '', ["height"]: '', ["weight"]: '', ["rentQuantity"]: '', ["isActionUpdate"]: false, ...FIT_FIELDS.reduce((o, f) => ({ ...o, [f]: '' }), {}) })
 
     }
     return (
@@ -115,6 +116,10 @@ const AddSizeModal = (props) => {
                             <label>Khối lượng</label>
                             <input value={inputValues.weight} name="weight" onChange={(event) => handleOnChange(event)} type="text" className="form-control"
                             />
+                        </div>
+                        <div className="col-12 form-group">
+                            <label>Số bộ cho thuê (nếu mẫu này cho thuê)</label>
+                            <input value={inputValues.rentQuantity} name="rentQuantity" onChange={(event) => handleOnChange(event)} type="number" min="0" className="form-control" placeholder="0" />
                         </div>
                         <div className="col-12">
                             <hr />

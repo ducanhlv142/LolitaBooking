@@ -15,6 +15,7 @@ import statisticController from '../controllers/statisticController';
 import middlewareControllers from '../middlewares/jwtVerify';
 import supplierController from '../controllers/supplierController';
 import receiptController from '../controllers/receiptController';
+import rentalController from '../controllers/rentalController';
 let router = express.Router();
 
 // get-all-voucher-by-userid đọc userId từ query "id": user thường chỉ xem kho voucher của mình
@@ -181,6 +182,16 @@ let initwebRoutes = (app) => {
     router.put('/api/update-receipt', middlewareControllers.verifyTokenAdmin, receiptController.updateReceipt)
     router.delete('/api/delete-receipt', middlewareControllers.verifyTokenAdmin, receiptController.deleteReceipt)
     router.post('/api/create-new-detail-receipt', middlewareControllers.verifyTokenAdmin, receiptController.createNewReceiptDetail)
+    //=================API RENTAL (thuê váy)======================//
+    router.get('/api/rental/availability', rentalController.getAvailability)
+    router.post('/api/rental/quote', middlewareControllers.verifyTokenUser, rentalController.quoteRental)
+    router.post('/api/rental/create', middlewareControllers.verifyTokenUser, rentalController.createRental)
+    router.post('/api/rental/payment-vnpay', middlewareControllers.verifyTokenUser, rentalController.createRentalVnpay)
+    router.post('/api/rental/payment-vnpay-success', middlewareControllers.verifyTokenUser, rentalController.confirmRentalVnpay)
+    router.get('/api/rental/my', middlewareControllers.verifyTokenUser, rentalController.getMyRentals)
+    router.put('/api/rental/cancel', middlewareControllers.verifyTokenUser, rentalController.cancelMyRental)
+    router.get('/api/rental/all', middlewareControllers.verifyTokenAdmin, rentalController.getAllRentals)
+    router.put('/api/rental/update-status', middlewareControllers.verifyTokenAdmin, rentalController.updateRentalStatus)
     return app.use("/", router);
 }
 

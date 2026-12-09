@@ -163,6 +163,7 @@ const SideBar = () => {
                         <div className="collapse" id="collapseOrder" aria-labelledby="headingOne" data-bs-parent="#sidenavAccordion">
                             <nav className="sb-sidenav-menu-nested nav">
                                 <Link to={'/admin/list-order'} className="nav-link" >Danh sách đơn hàng</Link>
+                                <Link to={'/admin/list-rental'} className="nav-link" >Danh sách đơn thuê</Link>
 
                             </nav>
                         </div>

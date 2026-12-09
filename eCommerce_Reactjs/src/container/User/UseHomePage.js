@@ -12,6 +12,7 @@ import StoreVoucher from './StoreVoucher';
 import AddressUser from './AddressUser';
 import ChangePassword from '../System/User/ChangePassword';
 import OrderUser from './OrderUser';
+import RentalUser from './RentalUser';
 import MessagePage from '../Message/MessagePage';
 
 function UserHomePage(props) {
@@ -41,6 +42,9 @@ function UserHomePage(props) {
                     </Route>
                     <Route exact path="/user/order/:id">
                         <OrderUser id={user.id} />
+                    </Route>
+                    <Route exact path="/user/rental/:id">
+                        <RentalUser />
                     </Route>
                     <Route exact path="/user/changepassword/:id">
                         <ChangePassword id={user.id} />

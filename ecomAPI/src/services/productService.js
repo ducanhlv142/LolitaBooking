@@ -462,6 +462,7 @@ let createNewProductDetail = (data) => {
                     description: data.description,
                     originalPrice: data.originalPrice,
                     discountPrice: data.discountPrice,
+                    ...pickRental(data),
                     nameDetail: data.nameDetail
                 })
                 if (productdetail) {
@@ -508,6 +509,7 @@ let updateProductDetail = (data) => {
                     productDetail.nameDetail = data.nameDetail
                     productDetail.originalPrice = data.originalPrice
                     productDetail.discountPrice = data.discountPrice
+                    Object.assign(productDetail, pickRental(data))
                     productDetail.description = data.description
                     await productDetail.save();
                     resolve({
@@ -797,6 +799,29 @@ let pickFit = (data) => {
     })
     return out
 }
+// Thông tin cho thuê của 1 mẫu (ProductDetail). Chỉ cập nhật trường nào client gửi lên.
+let pickRental = (data) => {
+    let out = {}
+    const bool = (v) => v === true || v === 1 || v === '1' || v === 'true'
+    if (data.saleEnabled !== undefined) out.saleEnabled = bool(data.saleEnabled)
+    if (data.rentEnabled !== undefined) out.rentEnabled = bool(data.rentEnabled)
+    ;['rentPricePerDay', 'rentDeposit', 'lateFeePerDay'].forEach(f => {
+        if (data[f] === undefined) return
+        let n = Math.round(Number(data[f]))
+        out[f] = Number.isFinite(n) && n >= 0 ? n : null
+    })
+    ;['minRentDays', 'maxRentDays'].forEach(f => {
+        if (data[f] === undefined) return
+        let n = parseInt(data[f], 10)
+        out[f] = Number.isFinite(n) && n > 0 ? n : null
+    })
+    return out
+}
+let pickRentQuantity = (data) => {
+    if (data.rentQuantity === undefined) return {}
+    let n = parseInt(data.rentQuantity, 10)
+    return { rentQuantity: Number.isFinite(n) && n >= 0 ? n : 0 }
+}
 let createNewProductDetailSize = (data) => {
     return new Promise(async (resolve, reject) => {
         try {
@@ -813,6 +838,7 @@ let createNewProductDetailSize = (data) => {
                     height: data.height,
                     weight: data.weight,
                     ...pickFit(data),
+                    ...pickRentQuantity(data),
                 })
                 resolve({
                     errCode: 0,
@@ -870,7 +896,7 @@ let updateProductDetailSize = (data) => {
                     res.height = data.height
 
                     res.weight = data.weight
-                    Object.assign(res, pickFit(data))
+                    Object.assign(res, pickFit(data), pickRentQuantity(data))
                     await res.save();
                     resolve({
                         errCode: 0,
