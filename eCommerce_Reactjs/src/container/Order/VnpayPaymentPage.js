@@ -32,20 +32,26 @@ function VnpayPaymentPage(props) {
        
     },[location])
     let handleOnclick = async () =>{
+        if (!location || !location.orderData) {
+            toast.error("Không có thông tin đơn hàng, vui lòng đặt lại")
+            return
+        }
         let res = await paymentOrderVnpayService({
             orderType: inputValues.orderType,
             orderDescription: inputValues.orderDescription,
             bankCode: inputValues.bankCode,
             language: inputValues.language,
-            amount: inputValues.amount
+            addressUserId: location.orderData.addressUserId,
+            typeShipId: location.orderData.typeShipId,
+            voucherId: location.orderData.voucherId,
+            note: location.orderData.note
         })
         if(res && res.errCode ==200){
-            console.log("orderData",location.orderData)
-            localStorage.setItem("orderData", JSON.stringify(location.orderData))
-        
+            localStorage.setItem("orderData", JSON.stringify({ checkoutToken: res.checkoutToken }))
             window.location.href = res.link
+        } else {
+            toast.error(res && res.errMessage ? res.errMessage : 'Không tạo được thanh toán VNPay')
         }
-        
     }
     return (
 

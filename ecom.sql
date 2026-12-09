@@ -277,7 +277,8 @@ CREATE TABLE `orderproducts` (
   `isPaymentOnlien` int(11) DEFAULT NULL,
   `createdAt` datetime NOT NULL,
   `updatedAt` datetime NOT NULL,
-  `image` longblob DEFAULT NULL
+  `image` longblob DEFAULT NULL,
+  `paymentRef` varchar(255) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
@@ -1167,7 +1168,8 @@ ALTER TABLE `orderdetails`
 -- Chỉ mục cho bảng `orderproducts`
 --
 ALTER TABLE `orderproducts`
-  ADD PRIMARY KEY (`id`);
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `orderproducts_paymentRef_unique` (`paymentRef`);
 
 --
 -- Chỉ mục cho bảng `productdetails`

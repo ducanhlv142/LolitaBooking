@@ -156,14 +156,21 @@ let deleteItemShopCart = (data) => {
                     errMessage: 'Missing required parameter !'
                 })
             } else {
-                let res = await db.ShopCart.findOne({ where: { id: data.id, statusId: 0 } })
+                let where = { id: data.id, statusId: 0 }
+                if (data.userId) where.userId = data.userId
+                let res = await db.ShopCart.findOne({ where: where })
                 if (res) {
                     await db.ShopCart.destroy({
-                        where: { id: data.id }
+                        where: { id: res.id }
                     })
                     resolve({
                         errCode: 0,
                         errMessage: 'ok'
+                    })
+                } else {
+                    resolve({
+                        errCode: 2,
+                        errMessage: 'Không tìm thấy sản phẩm trong giỏ'
                     })
                 }
             }

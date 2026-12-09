@@ -14,7 +14,7 @@ let addShopCart = async (req, res) => {
 }
 let getAllShopCartByUserId = async (req, res) => {
     try {
-        let data = await shopCartService.getAllShopCartByUserId(req.query.id);
+        let data = await shopCartService.getAllShopCartByUserId(req.query.userId || req.query.id);
         return res.status(200).json(data);
     } catch (error) {
         console.log(error)
