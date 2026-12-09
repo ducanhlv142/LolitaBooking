@@ -13,7 +13,6 @@ import storeVoucherLogo from '../../../src/resources/img/storeVoucher.png'
 import ShopCartItem from '../../component/ShopCart/ShopCartItem';
 import VoucherModal from '../ShopCart/VoucherModal';
 import CommonUtils from '../../utils/CommonUtils';
-import { EXCHANGE_RATES } from '../../utils/constant'
 function OrderHomePage(props) {
     const dispatch = useDispatch()
     const [dataAddressUser, setdataAddressUser] = useState([])
@@ -23,7 +22,6 @@ function OrderHomePage(props) {
     const [ratesData, setratesData] = useState([])
     const [priceShip, setpriceShip] = useState(0)
     let price = 0;
-    let total = 0;
     const [stt, setstt] = useState(0)
     let dataCart = useSelector(state => state.shopcart.listCartItem)
     let dataVoucher = useSelector(state => state.shopcart.dataVoucher)
@@ -136,26 +134,16 @@ function OrderHomePage(props) {
             toast.error("Chưa chọn đơn vị vận chuyển")
         } else {
 
-            let result = [];
-            dataCart.map((item, index) => {
-                let object = {};
-                object.productId = item.productdetailsizeId
-                object.quantity = item.quantity
-                object.realPrice = item.productDetail.discountPrice
-                result.push(object)
-            })
+            // Chỉ gửi thông tin chọn đơn. Giá, voucher, phí ship, tồn kho do server tính lại.
+            let orderInput = {
+                addressUserId: addressUserId,
+                typeShipId: dataTypeShip.id,
+                voucherId: dataVoucher && dataVoucher.voucherId ? dataVoucher.voucherId : null,
+                note: note,
+            }
 
             if (activeTypePayment == 0) {
-                let res = await createNewOrderService({
-                    orderdate: Date.now(),
-                    addressUserId: addressUserId,
-                    isPaymentOnlien: activeTypePayment === 1 ? 1 : 0,
-                    typeShipId: dataTypeShip.id,
-                    voucherId: dataVoucher.voucherId,
-                    note: note,
-                    userId: userId,
-                    arrDataShopCart: result
-                })
+                let res = await createNewOrderService(orderInput)
                 if (res && res.errCode === 0) {
                     toast.success("Đặt hàng thành công")
                     dispatch(getItemCartStart(userId))
@@ -163,46 +151,26 @@ function OrderHomePage(props) {
                         window.location.href = '/user/order/' + userId
                     }, 2000)
                 } else {
-                    toast.error(res.errMessage)
+                    toast.error(res && res.errMessage ? res.errMessage : 'Đặt hàng thất bại')
                 }
             } else {
-                total = dataVoucher && dataVoucher.voucherData ? totalPriceDiscount(price, dataVoucher) + priceShip : price + (+priceShip)
-                total = parseFloat((total / EXCHANGE_RATES.USD).toFixed(2))
                 if (activeTypeOnlPayment === 1) {
-                    let res = await paymentOrderService({
-                        total: total,
-                        result: result
-                    })
-                    if (res && res.errCode == 0) {
-
-
+                    let res = await paymentOrderService(orderInput)
+                    if (res && res.errCode == 0 && res.link) {
                         localStorage.setItem("orderData", JSON.stringify({
-                            orderdate: Date.now(),
-                            addressUserId: addressUserId,
-                            isPaymentOnlien: activeTypePayment === 1 ? 1 : 0,
-                            typeShipId: dataTypeShip.id,
-                            voucherId: dataVoucher.voucherId,
-                            note: note,
-                            userId: userId,
-                            arrDataShopCart: result,
-                            total: total
+                            checkoutToken: res.checkoutToken
                         }))
                         window.location.href = res.link
-
+                    } else {
+                        toast.error(res && res.errMessage ? res.errMessage : 'Không tạo được thanh toán PayPal')
                     }
 
                 } else {
                     history.push({
                         pathname: '/payment/vnpay',
                         orderData: {
-                            orderdate: Date.now(),
-                            addressUserId: addressUserId,
-                            isPaymentOnlien: activeTypePayment === 1 ? 1 : 0,
-                            typeShipId: dataTypeShip.id,
-                            voucherId: dataVoucher.voucherId,
-                            note: note,
-                            userId: userId,
-                            arrDataShopCart: result,
+                            ...orderInput,
+                            // chỉ để hiển thị, server tự tính lại số tiền thật
                             total: dataVoucher && dataVoucher.voucherData ? totalPriceDiscount(price, dataVoucher) + priceShip : price + (+priceShip)
                         },
 

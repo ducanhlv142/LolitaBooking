@@ -17,24 +17,30 @@ import supplierController from '../controllers/supplierController';
 import receiptController from '../controllers/receiptController';
 let router = express.Router();
 
+// get-all-voucher-by-userid đọc userId từ query "id": user thường chỉ xem kho voucher của mình
+const bindVoucherOwner = (req, res, next) => {
+    if (!middlewareControllers.isStaff(req.user)) req.query.id = String(req.user.id)
+    next()
+}
+
 let initwebRoutes = (app) => {
     router.get("/", (req, res) => {
         return res.send("hello")
     })
     //=====================API USER==========================//
-    router.post('/api/create-new-user', userController.handleCreateNewUser)
+    router.post('/api/create-new-user', middlewareControllers.optionalUser, userController.handleCreateNewUser)
     router.put('/api/update-user', middlewareControllers.verifyTokenUser, userController.handleUpdateUser)
     router.delete('/api/delete-user', middlewareControllers.verifyTokenAdmin, userController.handleDeleteUser)
     router.post('/api/login', userController.handleLogin)
     router.post('/api/changepassword', middlewareControllers.verifyTokenUser, userController.handleChangePassword)
     router.get('/api/get-all-user', middlewareControllers.verifyTokenAdmin, userController.getAllUser)
-    router.get('/api/get-detail-user-by-id', userController.getDetailUserById)
+    router.get('/api/get-detail-user-by-id', middlewareControllers.verifyTokenUser, userController.getDetailUserById)
     router.post('/api/send-verify-email', middlewareControllers.verifyTokenUser, userController.handleSendVerifyEmailUser)
     router.post('/api/verify-email', middlewareControllers.verifyTokenUser, userController.handleVerifyEmailUser)
     router.post('/api/send-forgotpassword-email', userController.handleSendEmailForgotPassword)
     router.post('/api/forgotpassword-email', userController.handleForgotPassword)
     router.get('/api/check-phonenumber-email', userController.checkPhonenumberEmail)
-    router.get('/api/get-detail-user-by-email', userController.getDetailUserByEmail)
+    router.get('/api/get-detail-user-by-email', middlewareControllers.verifyTokenAdmin, userController.getDetailUserByEmail)
     //===================API ALLCODE========================//
     router.post('/api/create-new-all-code', middlewareControllers.verifyTokenAdmin, allcodeController.handleCreateNewAllCode)
     router.put('/api/update-all-code', middlewareControllers.verifyTokenAdmin, allcodeController.handleUpdateAllCode)
@@ -106,47 +112,48 @@ let initwebRoutes = (app) => {
     router.get('/api/get-all-voucher', voucherController.getAllVoucher)
     router.put('/api/update-voucher', middlewareControllers.verifyTokenAdmin, voucherController.updateVoucher)
     router.delete('/api/delete-voucher', middlewareControllers.verifyTokenAdmin, voucherController.deleteVoucher)
-    router.post('/api/save-user-voucher', middlewareControllers.verifyTokenUser, voucherController.saveUserVoucher)
-    router.get('/api/get-all-voucher-by-userid', voucherController.getAllVoucherByUserId)
+    router.post('/api/save-user-voucher', middlewareControllers.verifyTokenUser, middlewareControllers.bindSelf, voucherController.saveUserVoucher)
+    router.get('/api/get-all-voucher-by-userid', middlewareControllers.verifyTokenUser, bindVoucherOwner, voucherController.getAllVoucherByUserId)
     //=================API REVIEW=============================//
-    router.post('/api/create-new-review', middlewareControllers.verifyTokenUser, commentController.createNewReview)
+    router.post('/api/create-new-review', middlewareControllers.verifyTokenUser, middlewareControllers.bindSelf, commentController.createNewReview)
     router.post('/api/reply-review', middlewareControllers.verifyTokenAdmin, commentController.ReplyReview)
     router.get('/api/get-all-review-by-productId', commentController.getAllReviewByProductId)
     router.delete('/api/delete-review', middlewareControllers.verifyTokenUser, commentController.deleteReview)
 
     //=================API SHOPCART==========================//
-    router.post('/api/add-shopcart', middlewareControllers.verifyTokenUser, shopCartController.addShopCart)
-    router.get('/api/get-all-shopcart-by-userId', middlewareControllers.verifyTokenUser, shopCartController.getAllShopCartByUserId)
-    router.delete('/api/delete-item-shopcart', middlewareControllers.verifyTokenUser, shopCartController.deleteItemShopCart)
+    router.post('/api/add-shopcart', middlewareControllers.verifyTokenUser, middlewareControllers.bindSelf, shopCartController.addShopCart)
+    router.get('/api/get-all-shopcart-by-userId', middlewareControllers.verifyTokenUser, middlewareControllers.bindSelf, shopCartController.getAllShopCartByUserId)
+    router.delete('/api/delete-item-shopcart', middlewareControllers.verifyTokenUser, middlewareControllers.bindSelf, shopCartController.deleteItemShopCart)
 
     //=================API ORDER=============================//
     router.post('/api/create-new-order', middlewareControllers.verifyTokenUser, orderController.createNewOrder)
-    router.get('/api/get-all-order', orderController.getAllOrders)
-    router.get('/api/get-detail-order', orderController.getDetailOrderById)
+    router.get('/api/get-all-order', middlewareControllers.verifyTokenAdmin, orderController.getAllOrders)
+    router.get('/api/get-detail-order', middlewareControllers.verifyTokenUser, orderController.getDetailOrderById)
     router.put('/api/update-status-order', middlewareControllers.verifyTokenUser, orderController.updateStatusOrder)
     router.get('/api/get-all-order-by-user', middlewareControllers.verifyTokenUser, orderController.getAllOrdersByUser)
+    router.post('/api/preview-order', middlewareControllers.verifyTokenUser, orderController.previewOrder)
     router.post('/api/payment-order', middlewareControllers.verifyTokenUser, orderController.paymentOrder)
     router.post('/api/payment-order-success', middlewareControllers.verifyTokenUser, orderController.paymentOrderSuccess)
     router.post('/api/payment-order-vnpay-success', middlewareControllers.verifyTokenUser, orderController.paymentOrderVnpaySuccess)
-    router.put('/api/confirm-order', orderController.confirmOrder)
-    router.get('/api/get-all-order-by-shipper', orderController.getAllOrdersByShipper)
+    router.put('/api/confirm-order', middlewareControllers.verifyTokenShipper, orderController.confirmOrder)
+    router.get('/api/get-all-order-by-shipper', middlewareControllers.verifyTokenShipper, orderController.getAllOrdersByShipper)
     router.post('/api/payment-order-vnpay', middlewareControllers.verifyTokenUser, orderController.paymentOrderVnpay)
     router.post('/api/vnpay_return', orderController.confirmOrderVnpay)
-    router.put('/api/update-image-order', orderController.updateImageOrder)
+    router.put('/api/update-image-order', middlewareControllers.verifyTokenShipperOrStaff, orderController.updateImageOrder)
     //=================API ADDRESS USER ======================//
-    router.post('/api/create-new-address-user', middlewareControllers.verifyTokenUser, addressUserController.createNewAddressUser)
-    router.get('/api/get-all-address-user', middlewareControllers.verifyTokenUser, addressUserController.getAllAddressUserByUserId)
-    router.delete('/api/delete-address-user', middlewareControllers.verifyTokenUser, addressUserController.deleteAddressUser)
-    router.put('/api/edit-address-user', middlewareControllers.verifyTokenUser, addressUserController.editAddressUser)
-    router.get('/api/get-detail-address-user-by-id', middlewareControllers.verifyTokenUser, addressUserController.getDetailAddressUserById)
+    router.post('/api/create-new-address-user', middlewareControllers.verifyTokenUser, middlewareControllers.bindSelf, addressUserController.createNewAddressUser)
+    router.get('/api/get-all-address-user', middlewareControllers.verifyTokenUser, middlewareControllers.bindSelf, addressUserController.getAllAddressUserByUserId)
+    router.delete('/api/delete-address-user', middlewareControllers.verifyTokenUser, middlewareControllers.bindSelf, addressUserController.deleteAddressUser)
+    router.put('/api/edit-address-user', middlewareControllers.verifyTokenUser, middlewareControllers.bindSelf, addressUserController.editAddressUser)
+    router.get('/api/get-detail-address-user-by-id', middlewareControllers.verifyTokenUser, middlewareControllers.bindSelf, addressUserController.getDetailAddressUserById)
     //=================API MESSAGE============================//
-    router.post('/api/create-new-room', middlewareControllers.verifyTokenUser, messageController.createNewRoom)
+    router.post('/api/create-new-room', middlewareControllers.verifyTokenUser, middlewareControllers.bindSelf, messageController.createNewRoom)
     router.post('/api/sendMessage', middlewareControllers.verifyTokenUser, messageController.sendMessage)
     router.get('/api/loadMessage', middlewareControllers.verifyTokenUser, messageController.loadMessage)
-    router.get('/api/listRoomOfUser', middlewareControllers.verifyTokenUser, messageController.listRoomOfUser)
+    router.get('/api/listRoomOfUser', middlewareControllers.verifyTokenUser, middlewareControllers.bindSelf, messageController.listRoomOfUser)
     router.get('/api/listRoomOfAdmin', middlewareControllers.verifyTokenAdmin, messageController.listRoomOfAdmin)
     //==================API COMMENT============================//
-    router.post('/api/create-new-comment', middlewareControllers.verifyTokenUser, commentController.createNewComment)
+    router.post('/api/create-new-comment', middlewareControllers.verifyTokenUser, middlewareControllers.bindSelf, commentController.createNewComment)
     router.post('/api/reply-comment', middlewareControllers.verifyTokenAdmin, commentController.ReplyComment)
     router.get('/api/get-all-comment-by-blogId', commentController.getAllCommentByBlogId)
     router.delete('/api/delete-comment', middlewareControllers.verifyTokenUser, commentController.deleteComment)
