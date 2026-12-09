@@ -6,6 +6,9 @@ import NewProductFeature from "../../component/HomeFeature/NewProductFeature"
 import HomeBlog from '../../component/HomeFeature/HomeBlog';
 import { getAllBanner, getProductFeatureService, getProductNewService, getNewBlog, getProductRecommendService } from '../../services/userService';
 import Slider from 'react-slick';
+import Marquee from '../../component/Lolita/Marquee';
+import Lookbook from '../../component/Lolita/Lookbook';
+import { DEFAULT_BANNERS } from '../../utils/lolitaImages';
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
 function HomePage(props) {
@@ -15,14 +18,17 @@ function HomePage(props) {
     const [dataBanner, setdataBanner] = useState([])
     const [dataProductRecommend, setdataProductRecommend] = useState([])
     let settings = {
-        dots: false,
-        Infinity: false,
-        speed: 500,
+        dots: true,
+        infinite: true,
+        fade: true,
+        speed: 900,
         slidesToShow: 1,
         slidesToScroll: 1,
-        autoplaySpeed: 2000,
+        autoplaySpeed: 5000,
         autoplay: true,
-        cssEase: "linear"
+        pauseOnHover: true,
+        arrows: false,
+        cssEase: "ease-in-out"
     }
 
     useEffect(() => {
@@ -77,17 +83,12 @@ function HomePage(props) {
     }
     return (
         <div>
-            <Slider {...settings}>
-                {dataBanner && dataBanner.length > 0 &&
-                    dataBanner.map((item, index) => {
-                        return (
-                            <HomeBanner image={item.image} name={item.name}></HomeBanner>
-                        )
-                    })
-                }
-
-
+            <Slider {...settings} className="lo-hero-slider">
+                {(dataBanner && dataBanner.length > 0 ? dataBanner : DEFAULT_BANNERS).map((item, index) => (
+                    <HomeBanner key={index} image={item.image} name={item.name}></HomeBanner>
+                ))}
             </Slider>
+            <Marquee />
 
 
             <MainFeature></MainFeature>
@@ -96,6 +97,7 @@ function HomePage(props) {
                 <ProductFeature title={"Gợi ý cho bạn"} data={dataProductRecommend}></ProductFeature>}
             <ProductFeature title={"Sản phẩm đặc trưng"} data={dataProductFeature}></ProductFeature>
             <NewProductFeature title="Sản phẩm mới" description="Những sản phẩm vừa ra mắt mới lạ cuốn hút người xem" data={dataNewProductFeature}></NewProductFeature>
+            <Lookbook />
             <HomeBlog data={dataNewBlog} />
         </div>
     );

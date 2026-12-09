@@ -9,7 +9,7 @@ function Footer(props) {
       <div className="container">
         <div className="row">
           <div className="col-lg-4 col-md-6 mb-4">
-            <h4>Uyen Thanh House</h4>
+            <h4>LoliKun</h4>
             <p>Tiệm váy lolita &amp; cosplay nhỏ xinh. Mua hoặc thuê theo ngày, để bạn được làm nàng công chúa trong mọi buổi hẹn, chụp ảnh hay lễ hội ✿</p>
             <div className="lo-social">
               <Link to="/user/messenger" aria-label="Nhắn tin cho shop"><i className="fa-brands fa-facebook-messenger" /></Link>
@@ -39,7 +39,7 @@ function Footer(props) {
           </div>
         </div>
         <div className="lo-footer-bottom">
-          <span>Bản quyền ©{year} Uyen Thanh House ♡</span>
+          <span>Bản quyền ©{year} LoliKun ♡</span>
           {/* Template gốc của Colorlib dùng giấy phép CC BY 3.0: giữ dòng ghi công này */}
           <span>Template gốc bởi <a href="https://colorlib.com" target="_blank" rel="noopener noreferrer">Colorlib</a></span>
         </div>

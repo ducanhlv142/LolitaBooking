@@ -150,7 +150,7 @@ const LoginWebPage = () => {
                                     <a href="#" className="logo"> <span></span></a>
                                     <div className="heading">
                                         <h2>Lolita</h2>
-                                        <p>Uyen Thanh House</p>
+                                        <p>LoliKun</p>
                                     </div>
 
                                 </div>

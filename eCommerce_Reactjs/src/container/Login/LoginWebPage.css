@@ -28,7 +28,10 @@ section#formHolder {
 
 .brand {
   padding: 20px;
-  background: linear-gradient(150deg, #ffd6e7 0%, #e85d9a 55%, #b79ce8 100%);
+  background:
+    linear-gradient(150deg, rgba(255, 214, 231, 0.55) 0%, rgba(232, 93, 154, 0.65) 55%, rgba(183, 156, 232, 0.8) 100%),
+    url(https://images.unsplash.com/photo-1783481952038-344067260aae?auto=format&fit=crop&w=900&q=75) center / cover,
+    linear-gradient(150deg, #ffd6e7 0%, #e85d9a 55%, #b79ce8 100%);
   background-size: cover;
   background-position: center center;
   color: #fff;
