@@ -8,6 +8,7 @@ import './InfoDetailProduct.scss';
 import CommonUtils from '../../utils/CommonUtils';
 import { suggestSize } from '../../utils/sizeSuggest';
 import RentalBox from '../Rental/RentalBox';
+import BodyScanModal from '../Lolita/BodyScanModal';
 function InfoDetailProduct(props) {
     let { dataProduct } = props
     let [arrDetail, setarrDetail] = useState([])
@@ -26,6 +27,7 @@ function InfoDetailProduct(props) {
         }
     })
     const [suggestion, setSuggestion] = useState(null)
+    const [scanOpen, setScanOpen] = useState(false)
 
     useEffect(() => {
 
@@ -177,7 +179,16 @@ function InfoDetailProduct(props) {
                         </li>
                         <p style={{ marginBottom: '10px' }}>
                             Gợi ý size: nhập chiều cao, cân nặng (thêm vòng ngực, vòng eo để chính xác hơn)
+                            <button type="button" className="lo-btn-ghost lo-scan-open" onClick={() => setScanOpen(true)}>
+                                📷 Đo bằng camera
+                            </button>
                         </p>
+                        <BodyScanModal
+                            open={scanOpen}
+                            initialHeight={body.height}
+                            onClose={() => setScanOpen(false)}
+                            onResult={(r) => setBody({ ...body, height: String(r.height), bust: String(r.bust), waist: String(r.waist) })}
+                        />
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginBottom: '10px' }}>
                             {[
                                 { name: 'height', label: 'Chiều cao (cm)' },

@@ -1363,3 +1363,33 @@ a {
         animation: none !important;
     }
 }
+
+// Nút mở đo bằng camera ở trang sản phẩm
+.lo-btn-ghost.lo-scan-open {
+    display: inline-flex;
+    height: 36px;
+    padding: 0 14px;
+    margin-left: 10px;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+// .lo-btn-ghost dùng ở nhiều nơi (không chỉ trong banner)
+.lo-btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 22px;
+    height: 46px;
+    border-radius: 999px;
+    border: 2px solid var(--lo-pink);
+    color: var(--lo-pink-deep);
+    background: rgba(255, 255, 255, .8);
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .2s;
+
+    &:hover {
+        background: #fff;
+        color: var(--lo-pink-deep);
+    }
+}
