@@ -31,3 +31,9 @@ Server xác thực Firebase ID token (`POST /api/login-social`), cần `FIREBASE
 - Một đơn thuê giữ đồ từ ngày nhận tới ngày trả + `RENTAL_BUFFER_DAYS` (giặt/kiểm tra). Đơn đang thuê mà quá hạn vẫn giữ đồ tới khi trả.
 - Trạng thái: Chờ xác nhận → Đã xác nhận → Đang thuê → Đã trả (tất toán: phí trễ + phí hư hỏng trừ vào cọc, server tính cọc hoàn lại / tiền thu thêm). Khách chỉ huỷ được đơn còn chờ xác nhận.
 - Khách: menu "Đơn thuê" (`/user/rental/:id`). Admin: "Danh sách đơn thuê" (`/admin/list-rental`), lọc theo trạng thái và ngày nhận/trả.
+
+## Đo size bằng camera
+Nút "📷 Đo bằng camera" ở trang sản phẩm dùng MediaPipe Pose (chạy trên trình duyệt, ảnh không rời máy khách) để ước lượng vòng ngực/eo/hông từ chiều cao. Hệ số chỉnh trong `eCommerce_Reactjs/src/utils/bodyMeasure.js` (`ANTHRO`). Camera cần chạy trên `https` hoặc `localhost`.
+
+## Email nhắc trả váy
+Server gửi mail (cần `EMAIL_APP`, `EMAIL_APP_PASSWORD`): xác nhận khi đặt thuê, nhắc trước hạn trả 1 ngày, và mỗi ngày 1 mail khi quá hạn (tối đa 7 ngày). Tắt bằng `RENTAL_REMINDER=false`.

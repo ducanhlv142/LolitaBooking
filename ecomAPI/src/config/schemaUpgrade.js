@@ -6,6 +6,7 @@ import db from "../models/index";
 const COLUMN_UPGRADES = {
     OrderProduct: ['paymentRef'],
     ProductDetail: ['saleEnabled', 'rentEnabled', 'rentPricePerDay', 'rentDeposit', 'lateFeePerDay', 'minRentDays', 'maxRentDays'],
+    RentalBooking: ['dueReminderSentAt', 'overdueNotifiedOn'],
     ProductDetailSize: ['rentQuantity', 'bustMin', 'bustMax', 'waistMin', 'waistMax', 'fitHeightMin', 'fitHeightMax', 'fitWeightMin', 'fitWeightMax'],
 }
 

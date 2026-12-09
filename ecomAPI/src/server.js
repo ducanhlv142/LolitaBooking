@@ -7,6 +7,7 @@ import http from 'http'
 import { sendMessage, canAccessRoom } from './services/messageService'
 import { getUserFromToken, isStaff } from './middlewares/jwtVerify'
 import { upgradeSchema } from './config/schemaUpgrade'
+import { startRentalReminderSchedule } from './services/rentalReminderService'
 require('dotenv').config();
 let app = express();
 
@@ -81,4 +82,5 @@ upgradeSchema()
         server.listen(port, () => {
             console.log("Backend Nodejs is running on the port : " + port)
         });
+        startRentalReminderSchedule()
     })

@@ -35,6 +35,8 @@ module.exports = (sequelize, DataTypes) => {
         extraCharge: DataTypes.BIGINT,   // khách phải trả thêm nếu phí > cọc
         note: DataTypes.STRING,
         adminNote: DataTypes.STRING,
+        dueReminderSentAt: DataTypes.DATEONLY,  // đã gửi mail nhắc "mai trả đồ"
+        overdueNotifiedOn: DataTypes.DATEONLY,  // ngày gần nhất đã gửi mail quá hạn (mỗi ngày tối đa 1 mail)
     }, {
         sequelize,
         modelName: 'RentalBooking',
