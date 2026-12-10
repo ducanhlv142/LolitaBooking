@@ -365,7 +365,7 @@ let handleSendVerifyEmailUser = (data) => {
                 })
 
                 if (user) {
-                    let token = uuidv4();
+                    let token = makeExpiringToken(24 * 60 * 60 * 1000); // link xác thực dùng được 24 giờ
                     user.usertoken = token;
                     await emailService.sendSimpleEmail({
                         firstName: user.firstName,
@@ -407,6 +407,10 @@ let handleVerifyEmailUser = (data) => {
                     raw: false
                 })
 
+                if (user && isTokenExpired(user.usertoken)) {
+                    resolve({ errCode: 3, errMessage: 'Link xác thực đã hết hạn, hãy gửi lại email xác thực' })
+                    return
+                }
                 if (user) {
                     user.isActiveEmail = 1
                     user.usertoken = "";
@@ -450,12 +454,12 @@ let handleSendEmailForgotPassword = (email) => {
                     })
 
                     if (user) {
-                        let token = uuidv4();
+                        let token = makeExpiringToken(30 * 60 * 1000); // link quên mật khẩu dùng được 30 phút
                         user.usertoken = token;
                         await emailService.sendSimpleEmail({
                             firstName: user.firstName,
                             lastName: user.lastName,
-                            redirectLink: `${process.env.URL_REACT}/verify-forgotpassword?token=${token}&userId=${user.id}`,
+                            redirectLink: `${String(process.env.URL_REACT || '').split(',')[0].trim()}/verify-forgotpassword?token=${encodeURIComponent(token)}&userId=${user.id}`,
                             email: user.email,
                             type: 'forgotpassword'
                         })
@@ -467,9 +471,10 @@ let handleSendEmailForgotPassword = (email) => {
                         errMessage: 'ok'
                     })
                 } else {
+                    // Trả lời giống hệt khi email có tồn tại để không bị dò xem email nào đã đăng ký
                     resolve({
-                        errCode: 2,
-                        errMessage: `Your's email isn't exist in your system. plz try other email`
+                        errCode: 0,
+                        errMessage: 'ok'
                     })
                 }
 
@@ -501,13 +506,18 @@ let handleForgotPassword = (data) => {
                     raw: false
                 })
 
-                if (user) {
-                    user.password = await hashUserPasswordFromBcrypt(data.password);
-                    user.usertoken = "";
-
-                    await user.save();
-
+                // Bản cũ báo "ok" kể cả khi token sai, và token không bao giờ hết hạn
+                if (!user || isTokenExpired(user.usertoken)) {
+                    resolve({ errCode: 2, errMessage: 'Link đặt lại mật khẩu không hợp lệ hoặc đã hết hạn (30 phút). Hãy yêu cầu lại.' })
+                    return
                 }
+                if (String(data.password).length < 6) {
+                    resolve({ errCode: 3, errMessage: 'Mật khẩu mới cần ít nhất 6 ký tự' })
+                    return
+                }
+                user.password = await hashUserPasswordFromBcrypt(data.password);
+                user.usertoken = "";
+                await user.save();
                 resolve({
                     errCode: 0,
                     errMessage: 'ok'
@@ -551,6 +561,14 @@ let checkPhonenumberEmail = (data) => {
     })
 }
 const LEGACY_SOCIAL_PASSWORD = 'passwordsecrect'
+
+// Token gửi qua email: "<uuid>.<thời điểm hết hạn ms>". Token kiểu cũ (không có hạn) coi như hết hạn.
+let makeExpiringToken = (ttlMs) => `${uuidv4()}.${Date.now() + ttlMs}`
+let isTokenExpired = (token) => {
+    const parts = String(token || '').split('.')
+    const exp = Number(parts[1])
+    return parts.length !== 2 || !Number.isFinite(exp) || Date.now() > exp
+}
 
 // Đăng nhập Google/Facebook: server tự xác thực Firebase ID token rồi mới cấp JWT
 let handleLoginSocial = async (data) => {
@@ -600,6 +618,8 @@ let getRoleOfUser = async (id) => {
     return user ? user.roleId : undefined
 }
 module.exports = {
+    makeExpiringToken: makeExpiringToken,
+    isTokenExpired: isTokenExpired,
     handleLoginSocial: handleLoginSocial,
     getRoleOfUser: getRoleOfUser,
     handleCreateNewUser: handleCreateNewUser,

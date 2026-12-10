@@ -292,6 +292,50 @@ let updateStatusOrder = async (actor, data) => {
     }
     // Tồn kho được tính động (nhập - đơn chưa huỷ) nên đổi sang S7 là tự trả hàng về kho, không cần cộng tay.
     order.statusId = data.statusId
+    if (data.statusId === ORDER_STATUS.CANCELLED) {
+        // Đơn đã trả online (VNPay/PayPal) bị huỷ -> chờ shop hoàn tiền
+        if (Number(order.isPaymentOnlien) === 1) {
+            order.refundStatus = 'PENDING'
+            order.refundAmount = await computeOrderTotal(order)
+        } else {
+            order.refundStatus = 'NONE'
+            order.refundAmount = 0
+        }
+    }
+    await order.save()
+    return {
+        errCode: 0, errMessage: 'ok',
+        refundNote: order.refundStatus === 'PENDING' ? 'Đơn đã thanh toán online, shop sẽ hoàn tiền cho bạn trong vài ngày làm việc.' : undefined
+    }
+}
+
+// Tổng tiền khách đã trả cho 1 đơn: tiền hàng (giá lúc đặt) - voucher + phí ship
+let computeOrderTotal = async (order) => {
+    const details = await db.OrderDetail.findAll({ where: { orderId: order.id }, raw: true })
+    const subtotal = details.reduce((a, d) => a + (Number(d.realPrice) || 0) * (Number(d.quantity) || 0), 0)
+    const ship = order.typeShipId ? await db.TypeShip.findOne({ where: { id: order.typeShipId }, raw: true }) : null
+    let discount = 0
+    if (order.voucherId) {
+        const voucher = await db.Voucher.findOne({ where: { id: order.voucherId }, raw: true })
+        const typeVoucher = voucher ? await db.TypeVoucher.findOne({ where: { id: voucher.typeVoucherId }, raw: true }) : null
+        discount = checkoutService.calcDiscount(subtotal, typeVoucher)
+    }
+    return Math.max(0, Math.round(subtotal - discount + (ship ? Number(ship.price) || 0 : 0)))
+}
+
+// Admin xác nhận đã hoàn tiền cho đơn mua
+let markOrderRefunded = async (data) => {
+    if (!data.id) return { errCode: 1, errMessage: 'Missing required parameter !' }
+    const order = await db.OrderProduct.findOne({ where: { id: data.id }, raw: false })
+    if (!order) return { errCode: 2, errMessage: 'Không tìm thấy đơn hàng' }
+    if (order.refundStatus !== 'PENDING') return { errCode: 3, errMessage: 'Đơn này không có khoản chờ hoàn' }
+    const paid = await computeOrderTotal(order)
+    const amount = data.amount === undefined || data.amount === '' ? Number(order.refundAmount) : Math.round(Number(data.amount))
+    if (!Number.isFinite(amount) || amount < 0 || amount > paid) return { errCode: 2, errMessage: 'Số tiền hoàn không hợp lệ' }
+    order.refundStatus = 'DONE'
+    order.refundAmount = amount
+    order.refundedAt = moment().utcOffset(7 * 60).format('YYYY-MM-DD')
+    if (data.note !== undefined) order.refundNote = String(data.note).slice(0, 255)
     await order.save()
     return { errCode: 0, errMessage: 'ok' }
 }
@@ -586,5 +630,7 @@ module.exports = {
     isOrderOwner: isOrderOwner,
     isOrderShipper: isOrderShipper,
     buildVnpayLink: buildVnpayLink,
+    computeOrderTotal: computeOrderTotal,
+    markOrderRefunded: markOrderRefunded,
     verifyVnpayReturn: verifyVnpayReturn,
 }

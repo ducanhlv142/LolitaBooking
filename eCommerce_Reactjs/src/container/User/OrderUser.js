@@ -42,13 +42,14 @@ function OrderUser(props) {
         }
     }
     let handleCancelOrder = async (data) => {
+        if (!window.confirm(data.isPaymentOnlien == 1 ? 'Huỷ đơn đã thanh toán online? Shop sẽ hoàn tiền cho bạn.' : 'Bạn chắc chắn muốn huỷ đơn này?')) return
         let res = await updateStatusOrderService({
             id: data.id,
             statusId: 'S7',
             dataOrder: data
         })
         if (res && res.errCode == 0) {
-            toast.success("Hủy đơn hàng thành công")
+            toast.success(res.refundNote ? `Hủy đơn hàng thành công. ${res.refundNote}` : "Hủy đơn hàng thành công")
             loadDataOrder()
         }
     }
@@ -111,6 +112,8 @@ function OrderUser(props) {
                                             </div>
                                             <div className='content-right'>
                                                 {item.statusOrderData && item.statusOrderData.value} {item.isPaymentOnlien == 1 && ' | Đã thanh toán'}
+                                                {item.refundStatus === 'PENDING' && <span style={{ color: '#e67e22' }}> | Shop đang hoàn {CommonUtils.formatter.format(item.refundAmount || 0)}</span>}
+                                                {item.refundStatus === 'DONE' && <span style={{ color: '#27ae60' }}> | Đã hoàn {CommonUtils.formatter.format(item.refundAmount || 0)}</span>}
                                             </div>
                                         </div>
                                         {item.orderDetail && item.orderDetail.length > 0 &&
@@ -147,7 +150,8 @@ function OrderUser(props) {
                                             </div>
                                         </div>
                                         <div className='down'>
-                                            {((item.statusId == 'S3') || (item.statusId == 'S4')) && item.isPaymentOnlien == 0 &&
+                                            {/* Khách chỉ huỷ được khi đơn còn "Chờ xác nhận" (khớp backend); đơn đã trả online sẽ được hoàn tiền */}
+                                            {item.statusId == 'S3' &&
 
                                                 <div className='btn-buy' onClick={() => handleCancelOrder(item)}>
                                                     Hủy đơn

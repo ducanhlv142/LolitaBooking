@@ -193,6 +193,7 @@ function RentalBox({ detail, size, userId }) {
                     <div><span>Tiền thuê ({quote.days} ngày × {quote.quantity} bộ)</span><b>{money(quote.rentTotal)}</b></div>
                     <div><span>Tiền cọc (hoàn lại)</span><b>{money(quote.deposit)}</b></div>
                     {quote.shipFee > 0 && <div><span>Phí vận chuyển</span><b>{money(quote.shipFee)}</b></div>}
+                    {quote.freeShip && <div><span>Phí vận chuyển</span><b style={{ color: '#27ae60' }}>Miễn phí ♡</b></div>}
                     <div className="total"><span>Tổng trả trước</span><b>{money(quote.total)}</b></div>
                 </div>
             }

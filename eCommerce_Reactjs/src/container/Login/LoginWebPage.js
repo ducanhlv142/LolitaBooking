@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import React from "react";
 import { useEffect, useState } from 'react';
 import { useHistory } from "react-router";
@@ -167,6 +168,7 @@ const LoginWebPage = () => {
                                                 <label htmlFor="loginPassword">Mật khẩu</label>
                                                 <input name="password" onChange={(event) => handleOnChange(event)} type="password" id="loginPassword" required />
                                             </div>
+                                            <p style={{ textAlign: 'right', marginTop: '-10px' }}><Link to="/forgot-password" style={{ color: '#e85d9a', fontSize: '13px' }}>Quên mật khẩu?</Link></p>
                                             <div className="CTA">
                                                 <input onClick={() => handleLogin()} type="submit" value="Đăng nhập" />
                                                 <a style={{ cursor: 'pointer', }} className="switch">Tài khoản mới</a>

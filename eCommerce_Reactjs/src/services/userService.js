@@ -33,6 +33,9 @@ const handleLoginService = (data) => {
     return axios.post(`/api/login`, data)
 
 }
+const markOrderRefundedService = (data) => axios.put(`/api/mark-order-refunded`, data)
+const sendForgotPasswordEmailService = (email) => axios.post(`/api/send-forgotpassword-email`, { email })
+const resetPasswordService = (data) => axios.post(`/api/forgotpassword-email`, data)
 const loginSocialService = (data) => {
     return axios.post(`/api/login-social`, data)
 }
@@ -450,7 +453,7 @@ export {
     getRentalAvailabilityService, quoteRentalService, getRentalPolicyService, createRentalService, createRentalVnpayService, confirmRentalVnpayService,
     getMyRentalsService, cancelRentalService, getAllRentalsService, updateRentalStatusService, markRentalRefundedService, getRentalStatsService,
     getAllUsers, getAllCodeService, createNewUser, DeleteUserService, getDetailUserById, UpdateUserService,
-    loginSocialService, previewOrderService, createAllCodeService, getDetailAllcodeById, UpdateAllcodeService, DeleteAllcodeService, handleLoginService,
+    loginSocialService, previewOrderService, sendForgotPasswordEmailService, resetPasswordService, markOrderRefundedService, createAllCodeService, getDetailAllcodeById, UpdateAllcodeService, DeleteAllcodeService, handleLoginService,
     handleSendVerifyEmail, handleVerifyEmail, handleChangePassword, CreateNewProduct, getAllProductUser, getAllProductAdmin,
     handleBanProductService, handleActiveProductService, getDetailProductByIdService, UpdateProductService,
     getAllProductDetailByIdService, getAllProductDetailImageByIdService, CreateNewProductDetailService,

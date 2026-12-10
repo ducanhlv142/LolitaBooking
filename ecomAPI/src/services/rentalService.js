@@ -24,6 +24,10 @@ const bufferDays = () => {
     const n = parseInt(process.env.RENTAL_BUFFER_DAYS, 10)
     return Number.isFinite(n) && n >= 0 ? n : 1
 }
+const freeShipMinQty = () => {
+    const n = parseInt(process.env.RENTAL_FREE_SHIP_MIN_QTY, 10)
+    return Number.isFinite(n) && n > 0 ? n : 2
+}
 const DEFAULT_MIN_DAYS = 1
 const DEFAULT_MAX_DAYS = 14
 const MAX_ADVANCE_DAYS = 180 // đặt trước tối đa 6 tháng
@@ -130,6 +134,9 @@ let buildRentalQuote = async (userId, input, { transaction, lock, excludeId } = 
         typeShipId = ship.id
         shipFee = Number(ship.price) || 0
     }
+    // Nội quy: thuê từ RENTAL_FREE_SHIP_MIN_QTY bộ (mặc định 2) được miễn phí ship
+    const freeShip = typeShipId && quantity >= freeShipMinQty()
+    if (freeShip) shipFee = 0
 
     const pricePerDay = Number(detail.rentPricePerDay)
     const rentTotal = pricePerDay * days * quantity
@@ -138,7 +145,7 @@ let buildRentalQuote = async (userId, input, { transaction, lock, excludeId } = 
         productDetailSizeId: size.id,
         productName: `${product.name} | ${detail.nameDetail}`,
         quantity, startDate: input.startDate, endDate: input.endDate, days,
-        pricePerDay, rentTotal, deposit, shipFee,
+        pricePerDay, rentTotal, deposit, shipFee, freeShip: !!freeShip,
         total: rentTotal + deposit + shipFee,
         lateFeePerDay: Number(detail.lateFeePerDay) || 0,
         available,
@@ -206,6 +213,7 @@ let getRentalPolicy = () => ({
         defaultMaxDays: DEFAULT_MAX_DAYS,
         maxAdvanceDays: MAX_ADVANCE_DAYS,
         overdueReminderDays: 7,
+        freeShipMinQty: freeShipMinQty(),
     }
 })
 

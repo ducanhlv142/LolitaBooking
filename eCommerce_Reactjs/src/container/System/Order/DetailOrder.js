@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useHistory, useParams } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
-import { getDetailOrder, updateStatusOrderService } from '../../../services/userService';
+import { getDetailOrder, updateStatusOrderService, markOrderRefundedService } from '../../../services/userService';
 import './../../Order/OrderHomePage.scss';
 import { toast } from 'react-toastify';
 import storeVoucherLogo from '../../../../src/resources/img/storeVoucher.png'
@@ -238,6 +238,24 @@ function DetailOrder(props) {
                         <div className='box-type-payment active'>{DataOrder.statusOrderData && DataOrder.statusOrderData.value}</div>
 
                     </div>
+                    {DataOrder.refundStatus === 'PENDING' &&
+                        <div className="content-top" style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                            <span>Hoàn tiền</span>
+                            <div className='box-type-payment active' style={{ color: '#e67e22' }}>Chờ hoàn {CommonUtils.formatter.format(DataOrder.refundAmount || 0)}</div>
+                            <button type="button" className="btn btn-warning btn-sm" onClick={async () => {
+                                const amount = window.prompt('Số tiền đã hoàn cho khách (đ):', String(DataOrder.refundAmount || 0))
+                                if (amount === null) return
+                                const note = window.prompt('Ghi chú (mã giao dịch, hình thức hoàn…):', '') || ''
+                                const res = await markOrderRefundedService({ id: DataOrder.id, amount: amount.replace(/[^0-9]/g, ''), note })
+                                if (res && res.errCode === 0) { toast.success('Đã ghi nhận hoàn tiền'); loadDataOrder() }
+                                else toast.error(res && res.errMessage ? res.errMessage : 'Cập nhật thất bại')
+                            }}>Đã hoàn tiền</button>
+                        </div>}
+                    {DataOrder.refundStatus === 'DONE' &&
+                        <div className="content-top" style={{ display: 'flex', gap: '10px' }}>
+                            <span>Hoàn tiền</span>
+                            <div className='box-type-payment active' style={{ color: '#27ae60' }}>✔ Đã hoàn {CommonUtils.formatter.format(DataOrder.refundAmount || 0)} ({DataOrder.refundedAt}){DataOrder.refundNote ? ` - ${DataOrder.refundNote}` : ''}</div>
+                        </div>}
                     <div className="content-top" style={{ display: 'flex', gap: '10px' }}>
                         <span>Hình ảnh giao hàng</span>
                         <div onClick={() => openPreviewImage(DataOrder.image)} className="box-img-preview" style={{ backgroundImage: `url(${DataOrder.image})`, width: '200px', height: '200px', borderRadius: "10px" }}></div>
