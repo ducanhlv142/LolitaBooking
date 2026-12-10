@@ -16,6 +16,7 @@ import middlewareControllers from '../middlewares/jwtVerify';
 import supplierController from '../controllers/supplierController';
 import receiptController from '../controllers/receiptController';
 import rentalController from '../controllers/rentalController';
+import { limits } from '../middlewares/security';
 let router = express.Router();
 
 // get-all-voucher-by-userid đọc userId từ query "id": user thường chỉ xem kho voucher của mình
@@ -29,18 +30,18 @@ let initwebRoutes = (app) => {
         return res.send("hello")
     })
     //=====================API USER==========================//
-    router.post('/api/create-new-user', middlewareControllers.optionalUser, userController.handleCreateNewUser)
+    router.post('/api/create-new-user', limits.register, middlewareControllers.optionalUser, userController.handleCreateNewUser)
     router.put('/api/update-user', middlewareControllers.verifyTokenUser, userController.handleUpdateUser)
     router.delete('/api/delete-user', middlewareControllers.verifyTokenAdmin, userController.handleDeleteUser)
-    router.post('/api/login', userController.handleLogin)
-    router.post('/api/login-social', userController.handleLoginSocial)
+    router.post('/api/login', limits.login, userController.handleLogin)
+    router.post('/api/login-social', limits.loginSocial, userController.handleLoginSocial)
     router.post('/api/changepassword', middlewareControllers.verifyTokenUser, userController.handleChangePassword)
     router.get('/api/get-all-user', middlewareControllers.verifyTokenAdmin, userController.getAllUser)
     router.get('/api/get-detail-user-by-id', middlewareControllers.verifyTokenUser, userController.getDetailUserById)
-    router.post('/api/send-verify-email', middlewareControllers.verifyTokenUser, userController.handleSendVerifyEmailUser)
+    router.post('/api/send-verify-email', middlewareControllers.verifyTokenUser, limits.sendMail, userController.handleSendVerifyEmailUser)
     router.post('/api/verify-email', middlewareControllers.verifyTokenUser, userController.handleVerifyEmailUser)
-    router.post('/api/send-forgotpassword-email', userController.handleSendEmailForgotPassword)
-    router.post('/api/forgotpassword-email', userController.handleForgotPassword)
+    router.post('/api/send-forgotpassword-email', limits.sendMail, userController.handleSendEmailForgotPassword)
+    router.post('/api/forgotpassword-email', limits.resetPassword, userController.handleForgotPassword)
     router.get('/api/check-phonenumber-email', userController.checkPhonenumberEmail)
     router.get('/api/get-detail-user-by-email', middlewareControllers.verifyTokenAdmin, userController.getDetailUserByEmail)
     //===================API ALLCODE========================//
@@ -128,18 +129,18 @@ let initwebRoutes = (app) => {
     router.delete('/api/delete-item-shopcart', middlewareControllers.verifyTokenUser, middlewareControllers.bindSelf, shopCartController.deleteItemShopCart)
 
     //=================API ORDER=============================//
-    router.post('/api/create-new-order', middlewareControllers.verifyTokenUser, orderController.createNewOrder)
+    router.post('/api/create-new-order', middlewareControllers.verifyTokenUser, limits.checkout, orderController.createNewOrder)
     router.get('/api/get-all-order', middlewareControllers.verifyTokenAdmin, orderController.getAllOrders)
     router.get('/api/get-detail-order', middlewareControllers.verifyTokenUser, orderController.getDetailOrderById)
     router.put('/api/update-status-order', middlewareControllers.verifyTokenUser, orderController.updateStatusOrder)
     router.get('/api/get-all-order-by-user', middlewareControllers.verifyTokenUser, orderController.getAllOrdersByUser)
     router.post('/api/preview-order', middlewareControllers.verifyTokenUser, orderController.previewOrder)
-    router.post('/api/payment-order', middlewareControllers.verifyTokenUser, orderController.paymentOrder)
+    router.post('/api/payment-order', middlewareControllers.verifyTokenUser, limits.checkout, orderController.paymentOrder)
     router.post('/api/payment-order-success', middlewareControllers.verifyTokenUser, orderController.paymentOrderSuccess)
     router.post('/api/payment-order-vnpay-success', middlewareControllers.verifyTokenUser, orderController.paymentOrderVnpaySuccess)
     router.put('/api/confirm-order', middlewareControllers.verifyTokenShipper, orderController.confirmOrder)
     router.get('/api/get-all-order-by-shipper', middlewareControllers.verifyTokenShipper, orderController.getAllOrdersByShipper)
-    router.post('/api/payment-order-vnpay', middlewareControllers.verifyTokenUser, orderController.paymentOrderVnpay)
+    router.post('/api/payment-order-vnpay', middlewareControllers.verifyTokenUser, limits.checkout, orderController.paymentOrderVnpay)
     router.post('/api/vnpay_return', orderController.confirmOrderVnpay)
     router.put('/api/update-image-order', middlewareControllers.verifyTokenShipperOrStaff, orderController.updateImageOrder)
     //=================API ADDRESS USER ======================//
@@ -183,10 +184,11 @@ let initwebRoutes = (app) => {
     router.delete('/api/delete-receipt', middlewareControllers.verifyTokenAdmin, receiptController.deleteReceipt)
     router.post('/api/create-new-detail-receipt', middlewareControllers.verifyTokenAdmin, receiptController.createNewReceiptDetail)
     //=================API RENTAL (thuê váy)======================//
+    router.get('/api/rental/policy', rentalController.getRentalPolicy)
     router.get('/api/rental/availability', rentalController.getAvailability)
     router.post('/api/rental/quote', middlewareControllers.verifyTokenUser, rentalController.quoteRental)
-    router.post('/api/rental/create', middlewareControllers.verifyTokenUser, rentalController.createRental)
-    router.post('/api/rental/payment-vnpay', middlewareControllers.verifyTokenUser, rentalController.createRentalVnpay)
+    router.post('/api/rental/create', middlewareControllers.verifyTokenUser, limits.checkout, rentalController.createRental)
+    router.post('/api/rental/payment-vnpay', middlewareControllers.verifyTokenUser, limits.checkout, rentalController.createRentalVnpay)
     router.post('/api/rental/payment-vnpay-success', middlewareControllers.verifyTokenUser, rentalController.confirmRentalVnpay)
     router.get('/api/rental/my', middlewareControllers.verifyTokenUser, rentalController.getMyRentals)
     router.put('/api/rental/cancel', middlewareControllers.verifyTokenUser, rentalController.cancelMyRental)

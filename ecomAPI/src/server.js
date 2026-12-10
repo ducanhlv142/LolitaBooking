@@ -7,6 +7,7 @@ import http from 'http'
 import { sendMessage, canAccessRoom } from './services/messageService'
 import { getUserFromToken, isStaff } from './middlewares/jwtVerify'
 import { upgradeSchema } from './config/schemaUpgrade'
+import { securityHeaders } from './middlewares/security'
 import { startRentalReminderSchedule } from './services/rentalReminderService'
 require('dotenv').config();
 let app = express();
@@ -15,6 +16,9 @@ let app = express();
 const allowedOrigins = (process.env.URL_REACT || 'http://localhost:5000')
     .split(',').map(s => s.trim()).filter(Boolean);
 
+app.disable('x-powered-by');
+if (String(process.env.TRUST_PROXY).toLowerCase() === 'true') app.set('trust proxy', 1);
+app.use(securityHeaders);
 app.use(function (req, res, next) {
     const origin = req.headers.origin;
     if (origin && allowedOrigins.includes(origin)) {
@@ -74,6 +78,12 @@ socketIo.on("connection", (socket) => {
     })
 });
 let port = process.env.PORT || 6969;
+
+// Production mà thiếu JWT_SECRET thì không chạy: token sẽ bị ký bằng khoá rỗng
+if (process.env.NODE_ENV === 'production' && (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32)) {
+    console.error('[security] Thiếu JWT_SECRET (>= 32 ký tự) trong .env, dừng server.')
+    process.exit(1)
+}
 
 // Nâng cấp DB (thêm cột/bảng mới nếu thiếu) rồi mới mở cổng
 upgradeSchema()

@@ -68,3 +68,59 @@
 .rules-container .fa-icon {
     margin-right: 10px;
 }
+
+/* Các bước thuê váy */
+.lo-rule-steps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin: 10px 0 24px;
+}
+
+.lo-rule-step {
+    position: relative;
+    background: linear-gradient(160deg, #fff0f6, #f2ebff);
+    border: 1px dashed #f3b6cf;
+    border-radius: 16px;
+    padding: 22px 14px 16px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.lo-rule-step svg {
+    font-size: 26px;
+    color: #e85d9a;
+}
+
+.lo-rule-step b {
+    color: #5b3b4c;
+}
+
+.lo-rule-step small {
+    color: #8a6b7b;
+    line-height: 1.5;
+}
+
+.lo-rule-num {
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 26px;
+    height: 26px;
+    line-height: 26px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #e85d9a, #b79ce8);
+    color: #fff;
+    font-weight: 700;
+    font-size: 13px;
+}
+
+@media (max-width: 767px) {
+    .lo-rule-steps {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}

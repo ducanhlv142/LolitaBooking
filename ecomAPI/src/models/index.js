@@ -5,7 +5,15 @@ const path = require('path');
 const Sequelize = require('sequelize');
 const basename = path.basename(__filename);
 const env = process.env.NODE_ENV || 'development';
-const config = require(__dirname + '/../config/config.json')[env];
+const allConfig = require(__dirname + '/../config/config.json');
+// Không có cấu hình cho NODE_ENV hiện tại (vd. production) thì dùng development làm gốc
+const config = { ...(allConfig[env] || allConfig.development) };
+// Biến môi trường ghi đè config.json (dùng khi deploy / Docker)
+if (process.env.DB_HOST) config.host = process.env.DB_HOST;
+if (process.env.DB_PORT) config.port = Number(process.env.DB_PORT);
+if (process.env.DB_USER) config.username = process.env.DB_USER;
+if (process.env.DB_PASSWORD !== undefined) config.password = process.env.DB_PASSWORD || null;
+if (process.env.DB_NAME) config.database = process.env.DB_NAME;
 const db = {};
 
 let sequelize;

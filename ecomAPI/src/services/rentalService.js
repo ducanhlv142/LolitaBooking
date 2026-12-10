@@ -197,6 +197,18 @@ let placeRental = async (userId, input, { isPaymentOnline = 0, paymentRef = null
 
 // ===================== API cho khách =====================
 
+// Thông số chung để trang Nội quy hiển thị đúng với logic tính tiền
+let getRentalPolicy = () => ({
+    errCode: 0,
+    data: {
+        bufferDays: bufferDays(),
+        defaultMinDays: DEFAULT_MIN_DAYS,
+        defaultMaxDays: DEFAULT_MAX_DAYS,
+        maxAdvanceDays: MAX_ADVANCE_DAYS,
+        overdueReminderDays: 7,
+    }
+})
+
 // Lịch trống của 1 size trong N ngày tới (để frontend tô ngày đã kín)
 let getAvailability = async (query) => {
     try {
@@ -524,5 +536,6 @@ module.exports = {
     markRefunded,
     refundOnCancel,
     getRentalStats,
+    getRentalPolicy,
     _date: { addDays, diffDays, todayVN },
 }

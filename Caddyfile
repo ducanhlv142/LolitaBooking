@@ -1,0 +1,26 @@
+# Caddy tự xin và gia hạn chứng chỉ HTTPS (Let's Encrypt) cho {$DOMAIN}
+{$DOMAIN} {
+    encode gzip
+
+    # API và socket chat -> backend
+    handle /api/* {
+        reverse_proxy api:8003
+    }
+    handle /socket.io/* {
+        reverse_proxy api:8003
+    }
+
+    # Còn lại -> frontend (nginx)
+    handle {
+        reverse_proxy web:80
+    }
+
+    header {
+        Strict-Transport-Security "max-age=15552000; includeSubDomains"
+        X-Content-Type-Options nosniff
+        Referrer-Policy strict-origin-when-cross-origin
+        # Camera chỉ dùng cho trang đo size của chính web
+        Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+        -Server
+    }
+}
