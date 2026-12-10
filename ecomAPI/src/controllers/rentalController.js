@@ -28,4 +28,10 @@ module.exports = {
     cancelMyRental: wrap(req => rentalService.cancelMyRental(req.user.id, req.body)),
     getAllRentals: wrap(req => rentalService.getAllRentals(req.query)),
     updateRentalStatus: wrap(req => rentalService.updateRentalStatus(req.body)),
+    getRentalStats: wrap(req => rentalService.getRentalStats(req.query)),
+    markRefunded: wrap(async req => {
+        const r = await rentalService.markRefunded(req.body)
+        if (r.errCode === 0) setImmediate(() => rentalReminderService.notifyRefunded(r.data.id))
+        return r
+    }),
 }

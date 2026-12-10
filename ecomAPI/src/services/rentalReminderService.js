@@ -89,6 +89,19 @@ let notifyRentalCreated = async (bookingId, send = emailService.sendRentalEmail)
     }
 }
 
+let notifyRefunded = async (bookingId, send = emailService.sendRentalEmail) => {
+    try {
+        const b = await db.RentalBooking.findOne({ where: { id: bookingId }, raw: true })
+        if (!b || b.refundStatus !== 'DONE') return false
+        const { user, booking } = await loadBookingInfo(b)
+        if (!user || !user.email) return false
+        return await send('rental-refunded', { to: user.email, name: fullName(user), booking })
+    } catch (e) {
+        console.warn(`[reminder] Gửi mail hoàn tiền lỗi: ${e.message}`)
+        return false
+    }
+}
+
 // Lịch chạy: 1 phút sau khi khởi động rồi mỗi giờ 1 lần. Tắt bằng RENTAL_REMINDER=false
 let startRentalReminderSchedule = () => {
     if (String(process.env.RENTAL_REMINDER).toLowerCase() === 'false') return null
@@ -104,4 +117,4 @@ let startRentalReminderSchedule = () => {
     return timer
 }
 
-module.exports = { runRentalReminders, notifyRentalCreated, startRentalReminderSchedule, MAX_OVERDUE_DAYS }
+module.exports = { runRentalReminders, notifyRentalCreated, notifyRefunded, startRentalReminderSchedule, MAX_OVERDUE_DAYS }

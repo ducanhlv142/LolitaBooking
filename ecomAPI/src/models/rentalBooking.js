@@ -37,6 +37,11 @@ module.exports = (sequelize, DataTypes) => {
         adminNote: DataTypes.STRING,
         dueReminderSentAt: DataTypes.DATEONLY,  // đã gửi mail nhắc "mai trả đồ"
         overdueNotifiedOn: DataTypes.DATEONLY,  // ngày gần nhất đã gửi mail quá hạn (mỗi ngày tối đa 1 mail)
+        // Hoàn tiền: NONE (không cần hoàn) | PENDING (chờ shop hoàn) | DONE (đã hoàn)
+        refundStatus: DataTypes.STRING,
+        refundAmount: DataTypes.BIGINT,
+        refundedAt: DataTypes.DATEONLY,
+        refundNote: DataTypes.STRING,
     }, {
         sequelize,
         modelName: 'RentalBooking',

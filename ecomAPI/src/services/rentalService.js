@@ -313,10 +313,11 @@ let cancelMyRental = async (userId, data) => {
     if (!b) return { errCode: 2, errMessage: 'Không tìm thấy đơn thuê' }
     if (b.statusId !== RENTAL_STATUS.PENDING) return { errCode: 3, errMessage: 'Chỉ huỷ được đơn đang chờ xác nhận. Đơn đã xác nhận vui lòng liên hệ shop.' }
     b.statusId = RENTAL_STATUS.CANCELLED
+    Object.assign(b, refundOnCancel(b))
     await b.save()
     return {
         errCode: 0, errMessage: 'ok',
-        refundNote: b.isPaymentOnline ? 'Đơn đã thanh toán online, shop sẽ liên hệ để hoàn tiền.' : undefined
+        refundNote: b.isPaymentOnline ? 'Đơn đã thanh toán online, shop sẽ hoàn tiền cho bạn trong vài ngày làm việc.' : undefined
     }
 }
 
@@ -324,6 +325,7 @@ let cancelMyRental = async (userId, data) => {
 let getAllRentals = async (query) => {
     let where = {}
     if (query.statusId && query.statusId !== 'ALL') where.statusId = query.statusId
+    if (query.refund === 'PENDING') where.refundStatus = 'PENDING'
     if (query.date && isDateStr(query.date)) {
         // đơn có nhận hoặc trả đồ trong ngày này
         where[Op.or] = [{ startDate: query.date }, { endDate: query.date }]
@@ -365,9 +367,127 @@ let updateRentalStatus = async (data) => {
         const damageFee = Math.max(0, Math.round(Number(data.damageFee) || 0))
         const s = settleRental(b, returnedAt, damageFee)
         Object.assign(b, s, { returnedAt, damageFee })
+        // Cọc đã thu (online hoặc khi nhận đồ) -> chờ hoàn phần còn lại
+        Object.assign(b, s.depositRefund > 0
+            ? { refundStatus: 'PENDING', refundAmount: s.depositRefund }
+            : { refundStatus: 'NONE', refundAmount: 0 })
+    }
+    if (data.statusId === RENTAL_STATUS.CANCELLED) {
+        Object.assign(b, refundOnCancel(b))
     }
     if (data.adminNote !== undefined) b.adminNote = String(data.adminNote).slice(0, 255)
     b.statusId = data.statusId
+    await b.save()
+    return { errCode: 0, errMessage: 'ok', data: b.get({ plain: true }) }
+}
+
+/**
+ * Thống kê cho thuê N tháng gần nhất (theo tháng của ngày nhận đồ).
+ * - Doanh thu thuê: tiền thuê của đơn đã giao đồ (B3) hoặc đã trả (B4)
+ * - Phí phát sinh: phí trễ + phí hư hỏng của đơn đã trả
+ * - Cọc đang giữ: cọc của đơn đang thuê + đơn đã thanh toán online chưa giao
+ * - Chờ hoàn: tổng các khoản refundStatus = PENDING
+ */
+let getRentalStats = async (query = {}) => {
+    const months = Math.min(Math.max(parseInt(query.months, 10) || 6, 1), 24)
+    const today = todayVN()
+    const firstMonth = (() => {
+        const d = new Date(today + 'T00:00:00Z')
+        d.setUTCDate(1)
+        d.setUTCMonth(d.getUTCMonth() - (months - 1))
+        return d.toISOString().slice(0, 10)
+    })()
+    const rows = await db.RentalBooking.findAll({ raw: true })
+    const monthKeys = []
+    {
+        const d = new Date(firstMonth + 'T00:00:00Z')
+        for (let i = 0; i < months; i++) {
+            monthKeys.push(d.toISOString().slice(0, 7))
+            d.setUTCMonth(d.getUTCMonth() + 1)
+        }
+    }
+    const byMonth = Object.fromEntries(monthKeys.map(k => [k, { month: k, bookings: 0, rentRevenue: 0, fees: 0, cancelled: 0 }]))
+    const byStatus = { B1: 0, B2: 0, B3: 0, B4: 0, B5: 0 }
+    let depositHeld = 0, pendingRefund = 0, overdue = 0
+    const bySize = {}
+
+    rows.forEach(b => {
+        byStatus[b.statusId] = (byStatus[b.statusId] || 0) + 1
+        if (b.refundStatus === 'PENDING') pendingRefund += Number(b.refundAmount) || 0
+        if (b.statusId === RENTAL_STATUS.RENTING || (b.statusId === RENTAL_STATUS.CONFIRMED && Number(b.isPaymentOnline) === 1)
+            || (b.statusId === RENTAL_STATUS.PENDING && Number(b.isPaymentOnline) === 1)) {
+            depositHeld += Number(b.deposit) || 0
+        }
+        if (b.statusId === RENTAL_STATUS.RENTING && b.endDate < today) overdue++
+        const key = String(b.startDate).slice(0, 7)
+        const m = byMonth[key]
+        if (!m) return
+        if (b.statusId === RENTAL_STATUS.CANCELLED) { m.cancelled++; return }
+        m.bookings++
+        if (b.statusId === RENTAL_STATUS.RENTING || b.statusId === RENTAL_STATUS.RETURNED) {
+            m.rentRevenue += Number(b.rentTotal) || 0
+            bySize[b.productDetailSizeId] = bySize[b.productDetailSizeId] || { count: 0, revenue: 0 }
+            bySize[b.productDetailSizeId].count++
+            bySize[b.productDetailSizeId].revenue += Number(b.rentTotal) || 0
+        }
+        if (b.statusId === RENTAL_STATUS.RETURNED) m.fees += (Number(b.lateFee) || 0) + (Number(b.damageFee) || 0)
+    })
+
+    // Top mẫu được thuê nhiều nhất (gộp theo loại sản phẩm)
+    const byDetail = {}
+    for (const [sizeId, v] of Object.entries(bySize)) {
+        const size = await db.ProductDetailSize.findOne({ where: { id: sizeId }, raw: true })
+        if (!size) continue
+        const k = size.productdetailId
+        byDetail[k] = byDetail[k] || { productDetailId: k, count: 0, revenue: 0 }
+        byDetail[k].count += v.count
+        byDetail[k].revenue += v.revenue
+    }
+    const top = Object.values(byDetail).sort((a, b) => b.count - a.count || b.revenue - a.revenue).slice(0, 5)
+    for (const t of top) {
+        const detail = await db.ProductDetail.findOne({ where: { id: t.productDetailId }, raw: true })
+        const product = detail ? await db.Product.findOne({ where: { id: detail.productId }, raw: true }) : null
+        t.name = product ? `${product.name} | ${detail.nameDetail}` : `#${t.productDetailId}`
+    }
+
+    const series = monthKeys.map(k => byMonth[k])
+    return {
+        errCode: 0,
+        data: {
+            months: series,
+            totals: {
+                rentRevenue: series.reduce((a, m) => a + m.rentRevenue, 0),
+                fees: series.reduce((a, m) => a + m.fees, 0),
+                bookings: series.reduce((a, m) => a + m.bookings, 0),
+                cancelled: series.reduce((a, m) => a + m.cancelled, 0),
+            },
+            byStatus, depositHeld, pendingRefund, overdue, top,
+        }
+    }
+}
+
+// Huỷ đơn: đã trả online thì phải hoàn toàn bộ, trả sau thì không có gì để hoàn
+let refundOnCancel = (b) => (Number(b.isPaymentOnline) === 1
+    ? { refundStatus: 'PENDING', refundAmount: Number(b.total) || 0 }
+    : { refundStatus: 'NONE', refundAmount: 0 })
+
+/**
+ * Admin xác nhận đã hoàn tiền / hoàn cọc cho khách (chuyển khoản, tiền mặt…).
+ * amount: số tiền thực hoàn (mặc định = refundAmount), note: ghi chú (mã giao dịch…)
+ */
+let markRefunded = async (data) => {
+    if (!data.id) return { errCode: 1, errMessage: 'Missing required parameter !' }
+    const b = await db.RentalBooking.findOne({ where: { id: data.id }, raw: false })
+    if (!b) return { errCode: 2, errMessage: 'Không tìm thấy đơn thuê' }
+    if (b.refundStatus !== 'PENDING') return { errCode: 3, errMessage: 'Đơn này không có khoản chờ hoàn' }
+    let amount = data.amount === undefined || data.amount === '' ? Number(b.refundAmount) : Math.round(Number(data.amount))
+    if (!Number.isFinite(amount) || amount < 0) return { errCode: 2, errMessage: 'Số tiền hoàn không hợp lệ' }
+    // Không cho hoàn quá số khách đã trả
+    if (amount > Number(b.total || 0)) return { errCode: 2, errMessage: 'Số tiền hoàn lớn hơn số khách đã trả' }
+    b.refundStatus = 'DONE'
+    b.refundAmount = amount
+    b.refundedAt = todayVN()
+    if (data.note !== undefined) b.refundNote = String(data.note).slice(0, 255)
     await b.save()
     return { errCode: 0, errMessage: 'ok', data: b.get({ plain: true }) }
 }
@@ -401,5 +521,8 @@ module.exports = {
     cancelMyRental,
     getAllRentals,
     updateRentalStatus,
+    markRefunded,
+    refundOnCancel,
+    getRentalStats,
     _date: { addDays, diffDays, todayVN },
 }

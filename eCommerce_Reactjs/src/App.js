@@ -37,6 +37,7 @@ import MessagePage from './container/Message/MessagePage';
 import VnpayPaymentPage from './container/Order/VnpayPaymentPage';
 import VnpayPaymentSuccess from './container/Order/VnpayPaymentSuccess';
 import Rules from './container/Rules/Rules';
+import WishlistPage from './container/Wishlist/WishlistPage';
 
 function App() {
 
@@ -75,6 +76,11 @@ function App() {
               <Footer />
             </div> : <Redirect to={"/login"} />
           }}>
+          </Route>
+          <Route path="/wishlist">
+            <Header />
+            <WishlistPage />
+            <Footer />
           </Route>
           <Route path="/shopcart">
             <Header />

@@ -148,6 +148,12 @@ let sendRentalEmail = async (type, { to, name, booking, lateDays, lateFeeSoFar }
         title = `Đơn thuê đã quá hạn ${lateDays} ngày`
         body = `${hello}<p>Đơn thuê của bạn đã quá hạn trả <b>${escapeHtml(lateDays)} ngày</b>. Phí trễ tạm tính tới hôm nay: <b>${fmtMoney(lateFeeSoFar)}</b> (trừ vào tiền cọc).</p>${rentalInfoTable(booking)}
             <p>Bạn sắp xếp trả đồ sớm giúp shop nhé. Nếu có việc gấp, hãy nhắn cho shop để được hỗ trợ.</p>`
+    } else if (type === 'rental-refunded') {
+        subject = `Đã hoàn ${fmtMoney(booking.refundAmount)} cho đơn ${booking.code} | ${SHOP_NAME}`
+        title = 'Shop đã hoàn tiền cho bạn ♡'
+        body = `${hello}<p>${escapeHtml(SHOP_NAME)} đã hoàn <b>${fmtMoney(booking.refundAmount)}</b> cho đơn thuê <b>${escapeHtml(booking.code)}</b> ngày ${fmtDate(booking.refundedAt)}.</p>
+            ${booking.refundNote ? `<p>Ghi chú: ${escapeHtml(booking.refundNote)}</p>` : ''}
+            <p>Tuỳ ngân hàng, tiền có thể về tài khoản sau 1–3 ngày làm việc.</p>`
     } else {
         return false
     }

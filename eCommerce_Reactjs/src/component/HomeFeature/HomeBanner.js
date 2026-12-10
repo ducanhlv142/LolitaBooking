@@ -27,7 +27,7 @@ function HomeBanner(props) {
                                 <h4>Váy lolita, cosplay xinh xỉu — mua hoặc thuê theo ngày, giặt sấy thơm tho, tư vấn size tận tình.</h4>
                                 <div className="lo-banner-actions">
                                     <Link className="main_btn" to={"/shop"}>Khám phá bộ sưu tập</Link>
-                                    <Link className="lo-btn-ghost" to={"/rules"}>Nội quy cho thuê</Link>
+                                    <Link className="lo-btn-ghost" to={"/shop?mode=rent"}>Thuê váy theo ngày</Link>
                                 </div>
                             </div>
                         </div>

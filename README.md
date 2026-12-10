@@ -37,3 +37,8 @@ Nút "📷 Đo bằng camera" ở trang sản phẩm dùng MediaPipe Pose (chạ
 
 ## Email nhắc trả váy
 Server gửi mail (cần `EMAIL_APP`, `EMAIL_APP_PASSWORD`): xác nhận khi đặt thuê, nhắc trước hạn trả 1 ngày, và mỗi ngày 1 mail khi quá hạn (tối đa 7 ngày). Tắt bằng `RENTAL_REMINDER=false`.
+
+## Hoàn tiền, thống kê, yêu thích
+- Đơn thuê đã thanh toán online bị huỷ, hoặc đã trả đồ còn dư cọc, sẽ ở trạng thái **chờ hoàn tiền**. Admin bấm "Đã hoàn …" trong Danh sách đơn thuê (sửa được số tiền, ghi mã giao dịch); khách nhận email và thấy trạng thái trong "Đơn thuê".
+- Admin → **Thống kê cho thuê** (`/admin/rental-stats`): doanh thu thuê theo tháng, phí trễ/hư hỏng, cọc đang giữ, khoản chờ hoàn, đơn quá hạn, top mẫu.
+- Cửa hàng có bộ lọc **Tất cả / Mua / Thuê** (`/shop?mode=rent`). Nút ♡ trên ảnh sản phẩm lưu váy yêu thích trên trình duyệt, xem ở `/wishlist`.
