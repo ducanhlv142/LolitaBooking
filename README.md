@@ -3,13 +3,15 @@ EXE201 project
 
 ## Chạy local
 
-### Backend (`ecomAPI`)
-1. `cp .env.example .env` rồi điền giá trị (JWT_SECRET, Gmail App Password, VNPay, PayPal...). **Không commit `.env`.**
-2. Import `ecom.sql` vào MySQL (DB `ecom`). DB đã import bản cũ thì **không cần làm gì**: khi khởi động, server tự thêm cột/bảng mới (`src/config/schemaUpgrade.js`, tắt bằng `AUTO_SCHEMA_UPGRADE=false`). Muốn tự chạy tay thì dùng các file trong `ecomAPI/sql/` (`2026-12-09-add-paymentRef.sql`, `2026-12-09-add-size-fit.sql`, `2026-12-09-add-rental.sql`).
+Cần Node 18 trở lên và MySQL/MariaDB (vd. XAMPP). Chạy được trên Windows, macOS, Linux.
+
+### Backend (`ecomAPI`, cổng 8003)
+1. `cp .env.example .env` rồi điền giá trị (tối thiểu `JWT_SECRET`; Gmail, VNPay, PayPal khi cần). **Không commit `.env`.**
+2. Tạo DB `ecom` (utf8mb4) rồi import `ecom.sql`: `mysql -u root ecom < ecom.sql` (file ~75 MB, nên import bằng dòng lệnh thay vì phpMyAdmin). DB đã import bản cũ thì **không cần làm gì**: khi khởi động, server tự thêm cột/bảng mới (`src/config/schemaUpgrade.js`, tắt bằng `AUTO_SCHEMA_UPGRADE=false`; file tay trong `ecomAPI/sql/`). MySQL có mật khẩu thì đặt `DB_PASSWORD` trong `.env`.
 3. `npm i` rồi `npm start`.
 
-### Frontend (`eCommerce_Reactjs`)
-`npm i` rồi `npm start`.
+### Frontend (`eCommerce_Reactjs`, cổng 5000)
+`npm i` rồi `npm start`, mở http://localhost:5000. Script tự thêm `--openssl-legacy-provider` khi Node >= 17, không cần đặt `NODE_OPTIONS`.
 
 ## Luồng đặt hàng / thanh toán
 - Client chỉ gửi `addressUserId`, `typeShipId`, `voucherId`, `note`. Giá, voucher, phí ship và tồn kho đều do server tính lại (`ecomAPI/src/services/checkoutService.js`), tạo đơn trong 1 transaction.
