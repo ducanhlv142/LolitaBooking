@@ -33,10 +33,13 @@ function MotionLayer() {
             })
         }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' })
 
+        // Đánh dấu theo từng lần chạy (không dùng data-attribute): khi đổi trang, observer cũ
+        // có thể đã đánh dấu phần tử của trang mới rồi bị huỷ => phần tử kẹt ở trạng thái ẩn.
+        const seen = new WeakSet()
         const scan = () => {
             document.querySelectorAll(REVEAL_SELECTOR).forEach(el => {
-                if (el.dataset.loReveal) return
-                el.dataset.loReveal = '1'
+                if (seen.has(el) || el.classList.contains('lo-in')) return
+                seen.add(el)
                 const siblings = el.parentElement ? Array.from(el.parentElement.children) : []
                 const idx = Math.max(0, siblings.indexOf(el))
                 el.style.setProperty('--lo-delay', `${Math.min(idx, 6) * 90}ms`)
