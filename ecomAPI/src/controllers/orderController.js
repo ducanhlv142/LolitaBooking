@@ -91,7 +91,13 @@ let updateImageOrder = async (req, res) => {
         return res.status(200).json(await orderService.updateImageOrder(req.body));
     } catch (error) { return serverError(res, error) }
 }
+let markOrderRefunded = async (req, res) => {
+    try {
+        return res.status(200).json(await orderService.markOrderRefunded(req.body));
+    } catch (error) { return serverError(res, error) }
+}
 module.exports = {
+    markOrderRefunded: markOrderRefunded,
     createNewOrder: createNewOrder,
     previewOrder: previewOrder,
     getAllOrders: getAllOrders,

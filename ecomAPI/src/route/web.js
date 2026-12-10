@@ -142,6 +142,7 @@ let initwebRoutes = (app) => {
     router.get('/api/get-all-order-by-shipper', middlewareControllers.verifyTokenShipper, orderController.getAllOrdersByShipper)
     router.post('/api/payment-order-vnpay', middlewareControllers.verifyTokenUser, limits.checkout, orderController.paymentOrderVnpay)
     router.post('/api/vnpay_return', orderController.confirmOrderVnpay)
+    router.put('/api/mark-order-refunded', middlewareControllers.verifyTokenAdmin, orderController.markOrderRefunded)
     router.put('/api/update-image-order', middlewareControllers.verifyTokenShipperOrStaff, orderController.updateImageOrder)
     //=================API ADDRESS USER ======================//
     router.post('/api/create-new-address-user', middlewareControllers.verifyTokenUser, middlewareControllers.bindSelf, addressUserController.createNewAddressUser)

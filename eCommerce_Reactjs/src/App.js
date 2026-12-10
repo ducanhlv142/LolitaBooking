@@ -38,6 +38,7 @@ import VnpayPaymentPage from './container/Order/VnpayPaymentPage';
 import VnpayPaymentSuccess from './container/Order/VnpayPaymentSuccess';
 import Rules from './container/Rules/Rules';
 import WishlistPage from './container/Wishlist/WishlistPage';
+import ForgotPassword from './container/Login/ForgotPassword';
 
 function App() {
 
@@ -128,6 +129,12 @@ function App() {
             <Footer />
           </Route>
 
+          <Route path="/forgot-password">
+            <ForgotPassword />
+          </Route>
+          <Route path="/verify-forgotpassword">
+            <ForgotPassword />
+          </Route>
           <Route path="/verify-email">
             <Header />
             <VerifyEmail />

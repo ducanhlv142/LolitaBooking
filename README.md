@@ -48,3 +48,9 @@ Server gửi mail (cần `EMAIL_APP`, `EMAIL_APP_PASSWORD`): xác nhận khi đ�
 - Kết nối DB đọc được từ biến môi trường `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` (ghi đè `config.json`).
 - Build backend production: `npm run build` rồi `npm run start:prod`.
 - Deploy lên VPS bằng Docker + HTTPS tự động: xem **[DEPLOY.md](DEPLOY.md)**.
+
+## Ghi chú dữ liệu mẫu
+- `ecom.sql` đã được ẩn danh: tài khoản mẫu có email `demoN@example.com` và **không đăng nhập được** (mật khẩu ngẫu nhiên). Đăng ký tài khoản mới rồi nâng quyền admin bằng SQL (xem DEPLOY.md).
+- Quên mật khẩu: `/forgot-password`, link trong email dùng được 30 phút và chỉ 1 lần; link xác thực email dùng được 24 giờ.
+- Thuê từ `RENTAL_FREE_SHIP_MIN_QTY` bộ (mặc định 2) được miễn phí ship.
+- Đơn mua đã trả online bị huỷ sẽ chờ hoàn tiền; admin bấm "Đã hoàn tiền" trong chi tiết đơn.

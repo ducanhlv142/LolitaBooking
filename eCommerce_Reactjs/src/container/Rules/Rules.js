@@ -9,7 +9,7 @@ import {
 import { getRentalPolicyService } from '../../services/userService';
 
 // Giá trị mặc định nếu chưa gọi được API (khớp với backend rentalService)
-const DEFAULT_POLICY = { bufferDays: 1, defaultMinDays: 1, defaultMaxDays: 14, maxAdvanceDays: 180, overdueReminderDays: 7 }
+const DEFAULT_POLICY = { bufferDays: 1, defaultMinDays: 1, defaultMaxDays: 14, maxAdvanceDays: 180, overdueReminderDays: 7, freeShipMinQty: 2 }
 
 const STEPS = [
     { icon: faShirt, title: 'Chọn váy & size', text: 'Bấm "Thuê" ở cửa hàng, chọn mẫu và size. Chưa chắc size? Nhập số đo hoặc bấm "Đo bằng camera".' },
@@ -60,7 +60,7 @@ const Rules = () => {
                 <li> Thuê trực tiếp: Shop khuyến khích nàng nên tới shop để lựa và thử để chọn được trang phục yêu thích nhất và phù hợp nhất với cơ thể của mình nhé! Thuê xong nàng tới tiệm trả đồ cho shop nha.</li>
                 <li> Thuê Online: Nàng đặt ngay trên web (chọn ngày, nhận tại shop hoặc giao tận nơi) hoặc trao đổi với shop qua tin nhắn nhé.</li>
             </ul>
-            <p><FontAwesomeIcon icon={faTruck} />  Ship: Shop miễn phí ship trong nội thành Đà Nẵng (3 km tính từ địa chỉ shop) khi nàng thuê từ 2 bộ. Nàng thuê chỉ 1 bộ thu 30k (cho 2 chiều giao nhận).</p>
+            <p><FontAwesomeIcon icon={faTruck} />  Ship: Shop miễn phí ship trong nội thành Đà Nẵng (3 km tính từ địa chỉ shop) khi nàng thuê từ {policy.freeShipMinQty} bộ (web tự trừ phí ship khi đặt). Nàng thuê chỉ 1 bộ thu 30k (cho 2 chiều giao nhận).</p>
             <p> <strong><span style={{ textTransform: 'uppercase' }}>ĐẶC BIỆT:</span></strong> Khi thuê xong nàng gửi feedback ảnh đẹp cho shop sẽ được hưởng ưu đãi nha!</p>
             <p><FontAwesomeIcon icon={faArrowRight} />  Thuê xong bạn trả luôn giúp shop nhé, shop sẽ tự giặt đồ ạ!</p>
 
