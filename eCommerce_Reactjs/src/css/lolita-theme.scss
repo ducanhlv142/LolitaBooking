@@ -565,7 +565,7 @@ a {
         border-color: var(--lo-pink-soft) !important;
 
         &.active {
-            background: var(--lo-pink) !important;
+            background: linear-gradient(135deg, #e85d9a, #c2185b) !important;
             border-color: var(--lo-pink) !important;
             color: #fff !important;
         }

@@ -16,8 +16,10 @@
         }
         &.active{
             color: #fff !important;
-            background: #e85d9a;
-            border-color: #e85d9a !important;
+            background: linear-gradient(135deg, #e85d9a, #c2185b);
+            border-color: #c2185b !important;
+            font-weight: 700;
+            box-shadow: 0 4px 12px rgba(194, 24, 91, 0.35);
         }
     }
 
