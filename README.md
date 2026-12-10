@@ -13,6 +13,13 @@ Cần Node 18 trở lên và MySQL/MariaDB (vd. XAMPP). Chạy được trên Wi
 ### Frontend (`eCommerce_Reactjs`, cổng 5000)
 `npm i` rồi `npm start`, mở http://localhost:5000. Script tự thêm `--openssl-legacy-provider` khi Node >= 17, không cần đặt `NODE_OPTIONS`.
 
+### Chạy bằng Docker (không cần cài Node, MySQL)
+Cần Docker Desktop. Tạo `ecomAPI/.env` từ `.env.example` (điền ít nhất `JWT_SECRET`), rồi ở thư mục gốc:
+```
+docker compose -f docker-compose.local.yml up -d --build
+```
+Mở http://localhost:8080. Lần đầu build + import dữ liệu mẫu mất 5–10 phút. DB mở ở `127.0.0.1:3307` (user `root`, mật khẩu `root-local`). Tắt: `docker compose -f docker-compose.local.yml down` (thêm `-v` để xoá luôn dữ liệu).
+
 ## Luồng đặt hàng / thanh toán
 - Client chỉ gửi `addressUserId`, `typeShipId`, `voucherId`, `note`. Giá, voucher, phí ship và tồn kho đều do server tính lại (`ecomAPI/src/services/checkoutService.js`), tạo đơn trong 1 transaction.
 - `POST /api/preview-order`: xem trước tổng tiền do server tính.

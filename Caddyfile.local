@@ -1,0 +1,13 @@
+# Dùng cho docker-compose.local.yml: chỉ http, không xin chứng chỉ (máy local)
+:80 {
+    encode gzip
+    handle /api/* {
+        reverse_proxy api:8003
+    }
+    handle /socket.io/* {
+        reverse_proxy api:8003
+    }
+    handle {
+        reverse_proxy web:80
+    }
+}
