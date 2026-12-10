@@ -164,6 +164,7 @@ const SideBar = () => {
                             <nav className="sb-sidenav-menu-nested nav">
                                 <Link to={'/admin/list-order'} className="nav-link" >Danh sách đơn hàng</Link>
                                 <Link to={'/admin/list-rental'} className="nav-link" >Danh sách đơn thuê</Link>
+                                <Link to={'/admin/rental-stats'} className="nav-link" >Thống kê cho thuê</Link>
 
                             </nav>
                         </div>

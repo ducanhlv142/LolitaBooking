@@ -28,7 +28,9 @@ function Footer(props) {
           <div className="col-lg-3 col-md-6 mb-4">
             <h4>Thuê váy</h4>
             <ul>
+              <li><Link to="/shop?mode=rent">Váy cho thuê</Link></li>
               <li><Link to="/rules">Nội quy cho thuê</Link></li>
+              <li><Link to="/wishlist">Váy yêu thích</Link></li>
               <li><Link to="/shopcart">Giỏ hàng</Link></li>
               <li><Link to="/login">Tài khoản của tôi</Link></li>
             </ul>

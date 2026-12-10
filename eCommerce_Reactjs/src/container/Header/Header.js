@@ -6,10 +6,13 @@ import { getItemCartStart } from '../../action/ShopCartAction'
 import {listRoomOfUser} from '../../services/userService';
 import './Header.scss';
 import BrandLogo from '../../component/Lolita/BrandLogo';
+import { getWishlist, onWishlistChange } from '../../utils/wishlist';
 import TopMenu from './TopMenu';
 import socketIOClient from "socket.io-client";
 require('dotenv').config();
 const Header = props => {
+    const [wishCount, setWishCount] = useState(getWishlist().length)
+    useEffect(() => onWishlistChange(list => setWishCount(list.length)), [])
     const [quantityMessage, setquantityMessage] = useState('')
     const [user, setUser] = useState({})
     const dispatch = useDispatch()
@@ -134,6 +137,12 @@ const Header = props => {
                                              <span className="box-message-quantity">{quantityMessage}</span>
                                             }
                                            
+                                        </li>
+                                        <li className="nav-item">
+                                            <Link to={"/wishlist"} className="icons" aria-label="Váy yêu thích">
+                                                <i className="ti-heart" />
+                                            </Link>
+                                            {wishCount > 0 && <span className="box-quantity-cart lo-wish-count">{wishCount}</span>}
                                         </li>
                                         <li className="nav-item">
                                             <Link to={"/shopcart"} className="icons">

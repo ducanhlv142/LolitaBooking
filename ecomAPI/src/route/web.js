@@ -192,6 +192,8 @@ let initwebRoutes = (app) => {
     router.put('/api/rental/cancel', middlewareControllers.verifyTokenUser, rentalController.cancelMyRental)
     router.get('/api/rental/all', middlewareControllers.verifyTokenAdmin, rentalController.getAllRentals)
     router.put('/api/rental/update-status', middlewareControllers.verifyTokenAdmin, rentalController.updateRentalStatus)
+    router.get('/api/rental/stats', middlewareControllers.verifyTokenAdmin, rentalController.getRentalStats)
+    router.put('/api/rental/mark-refunded', middlewareControllers.verifyTokenAdmin, rentalController.markRefunded)
     return app.use("/", router);
 }
 

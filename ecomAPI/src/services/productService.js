@@ -102,7 +102,16 @@ let getAllProductAdmin = (data) => {
                 objectFilter.offset = +data.offset
             }
 
-            if (data.categoryId && data.categoryId !== 'ALL') objectFilter.where = { categoryId: data.categoryId }
+            // Bản cũ gán đè where nên lọc theo danh mục làm lộ cả sản phẩm đã ẩn (statusId khác S1)
+            if (data.categoryId && data.categoryId !== 'ALL') objectFilter.where = { ...objectFilter.where, categoryId: data.categoryId }
+            // Lọc theo hình thức: rent = có mẫu cho thuê, sale = có mẫu bán
+            if (data.mode === 'rent' || data.mode === 'sale') {
+                const detailWhere = data.mode === 'rent'
+                    ? { rentEnabled: true, rentPricePerDay: { [Op.gt]: 0 } }
+                    : { [Op.or]: [{ saleEnabled: true }, { saleEnabled: null }] }
+                const details = await db.ProductDetail.findAll({ where: detailWhere, attributes: ['productId'], raw: true })
+                objectFilter.where = { ...objectFilter.where, id: { [Op.in]: [...new Set(details.map(d => d.productId))] } }
+            }
             if (data.brandId && data.brandId !== 'ALL') objectFilter.where = { ...objectFilter.where, brandId: data.brandId }
             if (data.sortName === "true") objectFilter.order = [['name', 'ASC']]
             if (data.keyword !== '') objectFilter.where = { ...objectFilter.where, name: { [Op.substring]: data.keyword } }
@@ -160,7 +169,16 @@ let getAllProductUser = (data) => {
                 objectFilter.offset = +data.offset
             }
 
-            if (data.categoryId && data.categoryId !== 'ALL') objectFilter.where = { categoryId: data.categoryId }
+            // Bản cũ gán đè where nên lọc theo danh mục làm lộ cả sản phẩm đã ẩn (statusId khác S1)
+            if (data.categoryId && data.categoryId !== 'ALL') objectFilter.where = { ...objectFilter.where, categoryId: data.categoryId }
+            // Lọc theo hình thức: rent = có mẫu cho thuê, sale = có mẫu bán
+            if (data.mode === 'rent' || data.mode === 'sale') {
+                const detailWhere = data.mode === 'rent'
+                    ? { rentEnabled: true, rentPricePerDay: { [Op.gt]: 0 } }
+                    : { [Op.or]: [{ saleEnabled: true }, { saleEnabled: null }] }
+                const details = await db.ProductDetail.findAll({ where: detailWhere, attributes: ['productId'], raw: true })
+                objectFilter.where = { ...objectFilter.where, id: { [Op.in]: [...new Set(details.map(d => d.productId))] } }
+            }
             if (data.brandId && data.brandId !== 'ALL') objectFilter.where = { ...objectFilter.where, brandId: data.brandId }
             if (data.sortName === "true") objectFilter.order = [['name', 'ASC']]
             if (data.keyword !== '') objectFilter.where = { ...objectFilter.where, name: { [Op.substring]: data.keyword } }

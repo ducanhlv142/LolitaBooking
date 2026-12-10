@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
-import { getAllRentalsService, updateRentalStatusService } from '../../../services/userService';
+import { getAllRentalsService, updateRentalStatusService, markRentalRefundedService } from '../../../services/userService';
 import CommonUtils from '../../../utils/CommonUtils';
 import { RENTAL_STATUS_LABEL, RENTAL_STATUS_COLOR, formatDate } from '../../../component/Rental/rentalStatus';
 
@@ -18,15 +18,26 @@ function ManageRental() {
     const [data, setData] = useState([])
     const [statusId, setStatusId] = useState('ALL')
     const [date, setDate] = useState('')
+    const [refundOnly, setRefundOnly] = useState(false)
     const [returning, setReturning] = useState(null) // đơn đang nhập thông tin trả đồ
     const [returnForm, setReturnForm] = useState({ returnedAt: todayVN(), damageFee: 0, adminNote: '' })
 
     let load = async () => {
-        let res = await getAllRentalsService({ statusId, date })
+        let res = await getAllRentalsService({ statusId, date, refund: refundOnly ? 'PENDING' : '' })
         if (res && res.errCode === 0) setData(res.data || [])
         else toast.error(res && res.errMessage ? res.errMessage : 'Không tải được đơn thuê')
     }
-    useEffect(() => { load() }, [statusId, date])
+    useEffect(() => { load() }, [statusId, date, refundOnly])
+
+    // Xác nhận đã hoàn tiền / hoàn cọc (cho sửa số tiền và ghi chú mã giao dịch)
+    let markRefunded = async (item) => {
+        const amountStr = window.prompt(`Số tiền đã hoàn cho đơn ${item.code} (đ):`, String(item.refundAmount || 0))
+        if (amountStr === null) return
+        const note = window.prompt('Ghi chú (mã giao dịch, hình thức hoàn…):', '') || ''
+        let res = await markRentalRefundedService({ id: item.id, amount: amountStr.replace(/[^0-9]/g, ''), note })
+        if (res && res.errCode === 0) { toast.success('Đã ghi nhận hoàn tiền, khách sẽ nhận email'); load() }
+        else toast.error(res && res.errMessage ? res.errMessage : 'Cập nhật thất bại')
+    }
 
     let changeStatus = async (item, to, extra = {}) => {
         if (to === 'B5' && !window.confirm(`Huỷ đơn ${item.code}?`)) return
@@ -77,6 +88,9 @@ function ManageRental() {
                         <input type="date" className="form-control" style={{ display: 'inline-block', width: '170px', marginLeft: '6px' }} value={date} onChange={e => setDate(e.target.value)} />
                     </label>
                     {date && <button className="btn btn-sm btn-outline-secondary" onClick={() => setDate('')}>Bỏ lọc ngày</button>}
+                    <label style={{ margin: 0 }}>
+                        <input type="checkbox" checked={refundOnly} onChange={e => setRefundOnly(e.target.checked)} /> Chỉ đơn chờ hoàn tiền
+                    </label>
                 </div>
                 <div className="card-body">
                     <div className="table-responsive">
@@ -115,6 +129,12 @@ function ManageRental() {
                                                 <button key={a.to} type="button" className={'btn btn-sm ' + (a.danger ? 'btn-outline-danger' : 'btn-primary')}
                                                     style={{ margin: '2px' }} onClick={() => onAction(item, a)}>{a.label}</button>
                                             ))}
+                                            {item.refundStatus === 'PENDING' &&
+                                                <button type="button" className="btn btn-sm btn-warning" style={{ margin: '2px' }} onClick={() => markRefunded(item)}>
+                                                    Đã hoàn {money(item.refundAmount)}
+                                                </button>}
+                                            {item.refundStatus === 'DONE' &&
+                                                <div><small style={{ color: '#27ae60' }}>✔ Đã hoàn {money(item.refundAmount)} ({formatDate(item.refundedAt)})</small></div>}
                                             {item.note && <div><small>Khách: {item.note}</small></div>}
                                         </td>
                                     </tr>

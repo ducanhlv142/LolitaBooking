@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import ItemProduct from '../Product/ItemProduct';
 import { getAllProductUser } from '../../services/userService';
 import { PAGINATION } from '../../utils/constant';
@@ -16,6 +16,13 @@ function MainShop(props) {
     const [categoryId, setcategoryId] = useState('')
     const [brandId, setbrandId] = useState('')
     const [keyword, setkeyword] = useState('')
+    // Hình thức: '' tất cả | 'sale' mua | 'rent' thuê. Đọc từ ?mode= để link "Thuê váy" mở sẵn bộ lọc
+    const initialMode = (() => {
+        const m = new URLSearchParams(window.location.search).get('mode')
+        return m === 'rent' || m === 'sale' ? m : ''
+    })()
+    const modeRef = useRef(initialMode)
+    const [mode, setMode] = useState(initialMode)
     useEffect(() => {
 
       
@@ -35,7 +42,8 @@ function MainShop(props) {
                 offset: offset,
                 categoryId: props.categoryId,
                 brandId: props.brandId,
-                 keyword:keyword
+                 keyword:keyword,
+                mode: modeRef.current
             })
             if (arrData && arrData.errCode === 0) {
                 setdataProduct(arrData.data)
@@ -56,8 +64,8 @@ function MainShop(props) {
             offset: offset,
             categoryId: categoryId,
             brandId: brandId,
-            keyword:keyword
-
+            keyword:keyword,
+            mode: modeRef.current
         })
         if (arrData && arrData.errCode === 0) {
             setdataProduct(arrData.data)
@@ -94,6 +102,13 @@ function MainShop(props) {
             setsortName(true)
         }
     }
+    let handleMode = (m) => {
+        modeRef.current = m
+        setMode(m)
+        setoffset(0)
+        setnumberPage(0)
+        loadProduct(limitPage, sortName, sortPrice, 0, categoryId, keyword)
+    }
     let handleSearch = (keyword) =>{
        
         loadProduct(limitPage, sortName, sortPrice, offset, categoryId,keyword)
@@ -119,6 +134,11 @@ function MainShop(props) {
                         <option value={12}>Hiển thị 12</option>
                         <option value={18}>Hiển thị 18</option>
                     </select>
+                    <div className="lo-mode-toggle" role="group" aria-label="Lọc theo hình thức">
+                        {[['', 'Tất cả'], ['sale', 'Mua'], ['rent', 'Thuê']].map(([m, label]) => (
+                            <button key={m || 'all'} type="button" className={mode === m ? 'active' : ''} aria-pressed={mode === m} onClick={() => handleMode(m)}>{label}</button>
+                        ))}
+                    </div>
                     <div style={{display:'inline-block',marginLeft:'10px',width:'300px'}}>
                     <FormSearch title={"tên tên quần áo"} handleOnchange={handleOnchangeSearch} handleSearch={handleSearch} />
                     </div>
@@ -143,6 +163,7 @@ function MainShop(props) {
                 </div>
             </div>
             <ReactPaginate
+                forcePage={Number(numberPage) || 0}
                 previousLabel={'Quay lại'}
                 nextLabel={'Tiếp'}
                 breakLabel={'...'}

@@ -90,7 +90,7 @@ const CreateNewProduct = (data) => {
     return axios.post(`/api/create-new-product`, data)
 }
 const getAllProductUser = (data) => {
-    return axios.get(`/api/get-all-product-user?limit=${data.limit}&offset=${data.offset}&sortPrice=${data.sortPrice}&sortName=${data.sortName}&categoryId=${data.categoryId}&brandId=${data.brandId}&keyword=${data.keyword}`)
+    return axios.get(`/api/get-all-product-user?limit=${data.limit}&offset=${data.offset}&sortPrice=${data.sortPrice}&sortName=${data.sortName}&categoryId=${data.categoryId}&brandId=${data.brandId}&keyword=${data.keyword}&mode=${data.mode || ''}`)
 
 }
 const getAllProductAdmin = (data) => {
@@ -441,11 +441,13 @@ const createRentalVnpayService = (data) => axios.post(`/api/rental/payment-vnpay
 const confirmRentalVnpayService = (data) => axios.post(`/api/rental/payment-vnpay-success`, data)
 const getMyRentalsService = () => axios.get(`/api/rental/my`)
 const cancelRentalService = (data) => axios.put(`/api/rental/cancel`, data)
-const getAllRentalsService = (data) => axios.get(`/api/rental/all?statusId=${data.statusId || 'ALL'}&date=${data.date || ''}`)
+const getAllRentalsService = (data) => axios.get(`/api/rental/all?statusId=${data.statusId || 'ALL'}&date=${data.date || ''}&refund=${data.refund || ''}`)
 const updateRentalStatusService = (data) => axios.put(`/api/rental/update-status`, data)
+const markRentalRefundedService = (data) => axios.put(`/api/rental/mark-refunded`, data)
+const getRentalStatsService = (months = 6) => axios.get(`/api/rental/stats?months=${months}`)
 export {
     getRentalAvailabilityService, quoteRentalService, createRentalService, createRentalVnpayService, confirmRentalVnpayService,
-    getMyRentalsService, cancelRentalService, getAllRentalsService, updateRentalStatusService,
+    getMyRentalsService, cancelRentalService, getAllRentalsService, updateRentalStatusService, markRentalRefundedService, getRentalStatsService,
     getAllUsers, getAllCodeService, createNewUser, DeleteUserService, getDetailUserById, UpdateUserService,
     loginSocialService, previewOrderService, createAllCodeService, getDetailAllcodeById, UpdateAllcodeService, DeleteAllcodeService, handleLoginService,
     handleSendVerifyEmail, handleVerifyEmail, handleChangePassword, CreateNewProduct, getAllProductUser, getAllProductAdmin,

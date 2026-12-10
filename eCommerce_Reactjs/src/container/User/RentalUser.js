@@ -65,6 +65,10 @@ function RentalUser() {
                                 {Number(item.extraCharge) > 0 ? <span style={{ color: '#c62828' }}> · cần trả thêm {money(item.extraCharge)}</span> : ''}
                             </div>
                         }
+                        {item.refundStatus === 'PENDING' &&
+                            <div style={{ color: '#e67e22' }}>Shop đang hoàn {money(item.refundAmount)} cho bạn</div>}
+                        {item.refundStatus === 'DONE' &&
+                            <div style={{ color: '#27ae60' }}>✔ Đã hoàn {money(item.refundAmount)} ngày {formatDate(item.refundedAt)}{item.refundNote ? ` (${item.refundNote})` : ''}</div>}
                         {item.adminNote && <div><i>Shop ghi chú: {item.adminNote}</i></div>}
                         {item.statusId === 'B1' &&
                             <button type="button" className="btn btn-sm btn-outline-danger" style={{ marginTop: '6px' }} onClick={() => handleCancel(item)}>Huỷ đơn</button>}
