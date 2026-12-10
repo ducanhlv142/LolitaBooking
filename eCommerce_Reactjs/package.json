@@ -52,8 +52,8 @@
         "xlsx": "^0.18.5"
     },
     "scripts": {
-        "start": "react-scripts start",
-        "build": "react-scripts build",
+        "start": "node scripts/run.js start",
+        "build": "node scripts/run.js build",
         "test": "react-scripts test",
         "eject": "react-scripts eject"
     },
