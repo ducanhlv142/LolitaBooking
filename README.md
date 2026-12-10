@@ -42,3 +42,9 @@ Server gửi mail (cần `EMAIL_APP`, `EMAIL_APP_PASSWORD`): xác nhận khi đ�
 - Đơn thuê đã thanh toán online bị huỷ, hoặc đã trả đồ còn dư cọc, sẽ ở trạng thái **chờ hoàn tiền**. Admin bấm "Đã hoàn …" trong Danh sách đơn thuê (sửa được số tiền, ghi mã giao dịch); khách nhận email và thấy trạng thái trong "Đơn thuê".
 - Admin → **Thống kê cho thuê** (`/admin/rental-stats`): doanh thu thuê theo tháng, phí trễ/hư hỏng, cọc đang giữ, khoản chờ hoàn, đơn quá hạn, top mẫu.
 - Cửa hàng có bộ lọc **Tất cả / Mua / Thuê** (`/shop?mode=rent`). Nút ♡ trên ảnh sản phẩm lưu váy yêu thích trên trình duyệt, xem ở `/wishlist`.
+
+## Bảo mật & deploy
+- Chống spam: giới hạn số lần đăng nhập (theo IP và theo email), đăng ký, gửi email quên mật khẩu/xác thực, tạo đơn/thanh toán; kèm header bảo mật. Tắt tạm bằng `RATE_LIMIT=false`. Chạy sau reverse proxy thì đặt `TRUST_PROXY=true`.
+- Kết nối DB đọc được từ biến môi trường `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` (ghi đè `config.json`).
+- Build backend production: `npm run build` rồi `npm run start:prod`.
+- Deploy lên VPS bằng Docker + HTTPS tự động: xem **[DEPLOY.md](DEPLOY.md)**.

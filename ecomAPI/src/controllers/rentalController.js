@@ -19,6 +19,7 @@ const wrap = (fn) => async (req, res) => {
 }
 
 module.exports = {
+    getRentalPolicy: wrap(async () => rentalService.getRentalPolicy()),
     getAvailability: wrap(req => rentalService.getAvailability(req.query)),
     quoteRental: wrap(req => rentalService.quoteRental(req.user.id, req.body)),
     createRental: wrap(async req => notifyIfCreated(await rentalService.createRental(req.user.id, req.body))),

@@ -5,7 +5,9 @@
   "main": "server.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "nodemon --exec ./node_modules/.bin/babel-node src/server.js"
+    "start": "nodemon --exec ./node_modules/.bin/babel-node src/server.js",
+    "build": "node scripts/build.js",
+    "start:prod": "node dist/server.js"
   },
   "keywords": [
     "fullstack",

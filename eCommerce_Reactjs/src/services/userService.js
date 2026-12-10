@@ -436,6 +436,7 @@ const getRentalAvailabilityService = (productDetailSizeId, days = 60) => {
     return axios.get(`/api/rental/availability?productDetailSizeId=${productDetailSizeId}&days=${days}`)
 }
 const quoteRentalService = (data) => axios.post(`/api/rental/quote`, data)
+const getRentalPolicyService = () => axios.get(`/api/rental/policy`)
 const createRentalService = (data) => axios.post(`/api/rental/create`, data)
 const createRentalVnpayService = (data) => axios.post(`/api/rental/payment-vnpay`, data)
 const confirmRentalVnpayService = (data) => axios.post(`/api/rental/payment-vnpay-success`, data)
@@ -446,7 +447,7 @@ const updateRentalStatusService = (data) => axios.put(`/api/rental/update-status
 const markRentalRefundedService = (data) => axios.put(`/api/rental/mark-refunded`, data)
 const getRentalStatsService = (months = 6) => axios.get(`/api/rental/stats?months=${months}`)
 export {
-    getRentalAvailabilityService, quoteRentalService, createRentalService, createRentalVnpayService, confirmRentalVnpayService,
+    getRentalAvailabilityService, quoteRentalService, getRentalPolicyService, createRentalService, createRentalVnpayService, confirmRentalVnpayService,
     getMyRentalsService, cancelRentalService, getAllRentalsService, updateRentalStatusService, markRentalRefundedService, getRentalStatsService,
     getAllUsers, getAllCodeService, createNewUser, DeleteUserService, getDetailUserById, UpdateUserService,
     loginSocialService, previewOrderService, createAllCodeService, getDetailAllcodeById, UpdateAllcodeService, DeleteAllcodeService, handleLoginService,
