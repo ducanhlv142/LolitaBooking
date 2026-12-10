@@ -13,7 +13,9 @@ services:
       - db_data:/var/lib/mysql
       # Lần chạy đầu tiên (volume trống) tự import dữ liệu mẫu
       - ./ecom.sql:/docker-entrypoint-initdb.d/01-ecom.sql:ro
-    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_general_ci --max-allowed-packet=64M
+    # lower-case-table-names=1: bảng trong ecom.sql viết thường (users), còn Sequelize gọi Users.
+    # Linux phân biệt hoa/thường nên thiếu dòng này mọi truy vấn đều lỗi "Table doesn't exist".
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_general_ci --max-allowed-packet=64M --lower-case-table-names=1
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 10s
